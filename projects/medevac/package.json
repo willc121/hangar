@@ -1,0 +1,31 @@
+{
+  "name": "medevac",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "lint": "oxlint",
+    "preview": "vite preview",
+    "test": "vitest run src",
+    "typecheck": "tsc -b",
+    "bundle": "npm run build && node scripts/bundle.mjs",
+    "test:browser": "npm run bundle && playwright test"
+  },
+  "dependencies": {
+    "react": "^19.2.4",
+    "react-dom": "^19.2.4"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.58.2",
+    "@types/node": "^24.12.0",
+    "@types/react": "^19.2.14",
+    "@types/react-dom": "^19.2.3",
+    "@vitejs/plugin-react": "^6.0.1",
+    "oxlint": "^1.55.0",
+    "typescript": "~6.0.3",
+    "vite": "^8.0.2",
+    "vitest": "^4.1.0"
+  }
+}

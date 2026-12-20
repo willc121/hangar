@@ -1,0 +1,198 @@
+.map {
+  --map-height: 476px;
+  container-type: inline-size;
+  isolation: isolate;
+  position: relative;
+  overflow: hidden;
+  flex: 1;
+  min-height: var(--map-height);
+  background: var(--cp-bg-elevated);
+}
+.terrain, .routes, .plot {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+}
+.ridges {
+  fill: none;
+  stroke: var(--cp-border-strong);
+  stroke-width: .8;
+  stroke-opacity: .36;
+}
+.index-contour { stroke-width: 1.1; fill: var(--cp-border); fill-opacity: .13; }
+.woods { opacity: .58; }
+#grove { fill: var(--cp-border-strong); }
+.water { fill: none; stroke: var(--cp-border); stroke-width: 4; }
+html[data-theme="dark"] .ridges { stroke-opacity: .65; }
+.map-heading, .map-caption, .map-label {
+  color: var(--cp-text);
+  text-shadow: 0 0 2px var(--cp-bg-elevated), 0 0 4px var(--cp-bg-elevated), 0 0 8px var(--cp-bg-elevated);
+}
+.map-heading, .map-caption {
+  position: absolute;
+  z-index: 1;
+  left: 24px;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  font-size: 13px;
+}
+.map-heading { top: 20px; font-weight: bold; }
+.map-heading span { font-weight: normal; }
+.map-heading span::before { content: "/"; margin-right: 10px; }
+.compact-count { display: none; }
+.map-caption { bottom: 20px; }
+.map-caption > span { width: 28px; border-top: 2px dashed var(--cp-accent); }
+.map-caption > .solid { border-top-style: solid; }
+.map-caption.stale { font-weight: bold; }
+.plot {
+  height: min(var(--map-height), 86cqw);
+  top: max(0px, (var(--map-height) - 86cqw) / 2);
+  bottom: auto;
+}
+.route {
+  fill: none;
+  vector-effect: non-scaling-stroke;
+  stroke: var(--cp-text-soft);
+  stroke-width: 2px;
+  stroke-dasharray: 2 6;
+  stroke-linecap: round;
+}
+.route.highlight { stroke: var(--cp-accent); stroke-width: 2.5px; stroke-dasharray: 7 7; }
+.route.traveled { stroke-dasharray: none; }
+.marker {
+  position: absolute;
+  display: grid;
+  justify-items: center;
+  transform: translate(-50%, -50%);
+}
+.origin {
+  width: 11px;
+  height: 11px;
+  border: 2px solid var(--cp-accent);
+  border-radius: 50%;
+  background: var(--cp-surface);
+}
+.map-label {
+  position: absolute;
+  top: calc(100% + 6px);
+  font-size: 15px;
+  font-weight: bold;
+  line-height: 1.25;
+  text-align: center;
+  white-space: nowrap;
+}
+.map-label small {
+  display: block;
+  font-weight: normal;
+  font-size: 12px;
+  margin-top: 2px;
+}
+.airframe, .site-symbol {
+  background: var(--cp-surface);
+  display: grid;
+  place-items: center;
+}
+.airframe {
+  border: 1.5px solid var(--cp-text);
+  border-radius: 50%;
+  width: 48px;
+  height: 48px;
+}
+.helicopter { width: 77%; display: block; }
+.selected .airframe {
+  background: var(--cp-accent);
+  color: var(--cp-accent-fg);
+  width: 56px;
+  height: 56px;
+  border: 2px solid var(--cp-surface);
+  outline: 2px solid var(--cp-accent);
+}
+.selected .map-label { top: calc(100% + 9px); }
+.aircraft[data-aircraft="12"] .map-label {
+  top: 50%;
+  left: calc(100% + 9px);
+  transform: translateY(-50%);
+  text-align: left;
+}
+.unavailable .airframe { border-style: dashed; }
+.unavailable .airframe::after {
+  content: "";
+  width: 96%;
+  border-top: 2px solid var(--cp-text);
+  box-shadow: 0 1px var(--cp-surface);
+  transform: rotate(-40deg);
+  position: absolute;
+}
+.stale .airframe {
+  background: var(--cp-surface);
+  color: var(--cp-text);
+  border: 2px dashed var(--cp-text);
+  outline: 0;
+}
+.site-symbol {
+  height: 36px;
+  width: 36px;
+  border-radius: 8px;
+  border: 2px solid var(--cp-text);
+  font-size: 21px;
+  font-weight: bold;
+}
+.clearing .site-symbol {
+  width: 28px;
+  height: 28px;
+  border: 2.5px solid var(--cp-accent);
+  border-radius: 50%;
+  box-shadow: 0 0 0 9px var(--cp-highlight);
+}
+.clearing .site-symbol::after {
+  content: "";
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--cp-accent);
+}
+.site .map-label { top: calc(100% + 20px); }
+.moving { z-index: 2; }
+
+@media (height <= 760px), (width < 1120px) {
+  .map { --map-height: 440px; }
+}
+@media (width < 800px) {
+  .map { flex: none; --map-height: clamp(220px, 62vw, 354px); }
+}
+@media (width < 600px) and (height <= 700px) {
+  .map { --map-height: 196px; }
+  .map-heading span, .map-caption { display: none; }
+  .map-heading .compact-count { display: inline; }
+}
+@container (width < 550px) {
+  .map-heading, .map-caption { left: 16px; font-size: 12px; }
+  .map-heading { top: 12px; }
+  .map-caption { bottom: 12px; }
+  .map-label { font-size: 13px; }
+  .airframe { width: 40px; height: 40px; }
+  .selected .airframe { width: 46px; height: 46px; }
+  .site-symbol { height: 30px; width: 30px; font-size: 18px; }
+  .clearing .site-symbol { width: 24px; height: 24px; }
+  .site .map-label { top: calc(100% + 15px); }
+}
+@container (width < 450px) {
+  .map-heading, .map-caption { left: 12px; gap: 6px; }
+  .map-heading { top: 8px; }
+  .map-caption { bottom: 8px; }
+  .map-heading span::before { margin-right: 6px; }
+  .map-label { top: calc(100% + 3px); font-size: 12px; }
+  .map-label small { font-size: 12px; margin: 0; }
+  .selected .map-label { top: calc(100% + 5px); }
+  .airframe { width: 32px; height: 32px; }
+  .selected .airframe { width: 38px; height: 38px; }
+  .site-symbol { height: 26px; width: 26px; font-size: 16px; }
+  .site .map-label { top: calc(100% + 11px); }
+  .site .map-label small { display: none; }
+  .clearing .site-symbol { width: 20px; height: 20px; box-shadow: 0 0 0 5px var(--cp-highlight); }
+  .clearing .site-symbol::after { width: 8px; height: 8px; }
+  .route.highlight { stroke-width: 2px; stroke-dasharray: 4 4; }
+  .route.traveled { stroke-dasharray: none; }
+}

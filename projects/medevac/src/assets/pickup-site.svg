@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 176 112" width="176" height="112">
+  <style>
+    :root {
+      --cp-bg: #f7f4ef; --cp-surface: #ffffff; --cp-border: #dedede;
+      --cp-border-strong: #919191; --cp-text: #242424; --cp-accent: #b11f4b;
+    }
+  </style>
+  <defs>
+    <path id="pine" d="M0 0-6 15h3l-6 13h4l-7 14h10v7h4v-7h10L5 28h4L3 15h3Z" />
+  </defs>
+  <path fill="var(--cp-bg)" d="M0 0h176v112H0z" />
+  <circle cx="119" cy="22" r="13" fill="var(--cp-surface)" />
+  <path fill="var(--cp-border)" d="M0 49 40 23l12 5 22-15 32 25 18-7 52 24v57H0Z" />
+  <path fill="var(--cp-surface)" d="m53 28 21-15 18 14-15-6-5 6-5-4Z" />
+  <path fill="var(--cp-border-strong)" d="M0 40q29-8 65 16 31 21 76-11l35-13v80H0Z" />
+  <path fill="var(--cp-border)" d="M0 72q46-18 91 0t85-6v46H0Z" />
+  <g fill="var(--cp-text)" opacity=".7">
+    <use href="#pine" transform="translate(28 22) scale(1.2)" />
+    <use href="#pine" transform="translate(49 40) scale(.75)" />
+    <use href="#pine" transform="translate(148 26)" />
+    <use href="#pine" transform="translate(130 42) scale(.73)" />
+  </g>
+  <ellipse fill="var(--cp-bg)" cx="89" cy="87" rx="53" ry="12" />
+  <path fill="var(--cp-accent)" d="m80 82 25 1-5 7-27-1Z" />
+  <g fill="var(--cp-text)">
+    <use href="#pine" transform="translate(10 8) scale(2)" />
+    <use href="#pine" transform="translate(31 51)" />
+    <use href="#pine" transform="translate(170 18) scale(2)" />
+    <use href="#pine" transform="translate(146 56)" />
+    <path d="M0 91q89 37 176-2v23H0Z" />
+  </g>
+</svg>
