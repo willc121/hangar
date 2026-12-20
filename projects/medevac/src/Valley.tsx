@@ -1,8 +1,9 @@
 import { useSyncExternalStore } from 'react'
-import { leg, position } from './flight'
+import { leg, legProgress, position } from './flight'
+import { Helicopter } from './Helicopter'
 import { Icon } from './Icon'
-import { clinic, pickup, request } from './scenario'
-import type { Point } from './scenario'
+import { clinic, exclusion, pickup, request } from './scenario'
+import type { AircraftId, Point } from './scenario'
 import { time } from './simulation'
 import type { DispatchView } from './simulation'
 import './valley.css'
@@ -49,18 +50,6 @@ function Terrain() {
   )
 }
 
-function Helicopter() {
-  return (
-    <svg viewBox="0 0 48 32" aria-hidden="true" className="helicopter">
-      <g fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth="2.25">
-        <path d="M10 4h34M27 4v6m-4 12-1.5 5m12-5 1.5 5M16 27h22q4 0 5-2M5 10l5 7m0-7-5 7" />
-        <circle cx="7.5" cy="13.5" r="4.2" strokeWidth="1.6" />
-      </g>
-      <path fill="currentColor" fillRule="evenodd" d="M7 12.5 19 15l2-5q.5-1.5 2-1.5h9q4 0 7 3.5l5 6q1.5 2.5-1 4l-4 1H22q-3 0-5-4.5L7 15Zm25-1.5v6h8l-3-4q-1.5-2-5-2Zm-8 0-1.5 6H29v-6Z" />
-    </svg>
-  )
-}
-
 function locate(point: Point) {
   return { left: `${point.x}%`, top: `${point.y}%` }
 }
@@ -75,31 +64,35 @@ function Site({ receiving = false }: { receiving?: boolean }) {
   )
 }
 
-export function Valley({ view }: { view: DispatchView }) {
+export function Valley({ view, onSelect }: { view: DispatchView; onSelect: (id: AircraftId) => void }) {
   const reduced = useSyncExternalStore(onMotionChange, () => motion.matches)
   const selected = view.fleet.find(a => a.id === view.selected)
   const phase = view.latest?.key
   const flying = !!view.departure
   const onsite = flying && phase !== 'departure'
   const towardClinic = phase === 'transit' || phase === 'handoff'
+  const progress = legProgress(view, reduced)
+  const animate = view.playing && progress > 0 && view.recoveredAt !== view.now
   const caption = view.stale ? `Stale position · Last seen ${time(view.intent!.sentAt)}`
     : !selected ? 'No aircraft selected'
     : flying ? `Rescue ${selected.id} · ${view.latest!.label}`
     : view.intent ? `Rescue ${selected.id} · On the ground` : 'Proposed pickup'
 
   return (
-    <div className="map" role="img" aria-label={`Fictional map of Alder Valley. Pickup at ${pickup.name}, destination ${clinic.name}. ${selected ? `Rescue ${selected.id} selected.` : ''} ${caption}.`}>
+    <div className="map" role={view.intent ? 'img' : 'group'} aria-label={`Fictional map of Alder Valley. Pickup at ${pickup.name}, destination ${clinic.name}. ${selected ? `Rescue ${selected.id} selected.` : ''} ${caption}.`}>
       <Terrain />
       <div className="map-heading">
         Alder Valley <span>Fictional map</span><span className="compact-count">{request.routine} patients</span>
       </div>
-      <div className="plot">
+      <div className={`plot ${animate ? 'in-flight' : ''}`}>
         {selected && !view.stale &&
           <svg className="routes" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
             <path className={`route ${towardClinic ? 'highlight' : ''} ${view.complete ? 'traveled' : ''}`}
               d={leg(pickup.point, clinic.point).path} />
             <path className={`route highlight ${onsite ? 'traveled' : ''}`}
               d={leg(selected.base, pickup.point).path} />
+            {progress > 0 && <path className="route highlight traveled trail"
+              d={towardClinic ? leg(pickup.point, clinic.point, progress).path : leg(selected.base, pickup.point, progress).path} />}
           </svg>}
         {selected && flying && <span className="marker origin" style={locate(selected.base)} />}
         <Site />
@@ -108,15 +101,24 @@ export function Valley({ view }: { view: DispatchView }) {
           const active = selected?.id === a.id
           const moved = active && flying
           const stale = active && view.stale
+          const reason = exclusion(a, view.equipment)
+          const marker = <>
+            <span className="airframe"><Helicopter hoist={a.hoist} /></span>
+            {!moved && <span className="map-label">
+              Rescue {a.id}
+              {!a.available && <small>Unavailable</small>}
+              {stale && <small>Stale</small>}
+            </span>}
+          </>
           return (
             <div key={a.id} data-aircraft={a.id} style={locate(position(view, a, reduced))}
               className={`marker aircraft ${active ? 'selected' : ''} ${!a.available ? 'unavailable' : ''} ${stale ? 'stale' : ''} ${moved ? 'moving' : ''}`}>
-              <span className="airframe"><Helicopter /></span>
-              {!moved && <span className="map-label">
-                Rescue {a.id}
-                {!a.available && <small>Unavailable</small>}
-                {stale && <small>Stale</small>}
-              </span>}
+              {view.intent ? marker : <button
+                aria-label={`Select Rescue ${a.id} on map${reason ? `: ${reason}` : ''}`}
+                aria-pressed={active} disabled={!!reason} title={reason ?? `Select Rescue ${a.id}`}
+                onClick={() => onSelect(a.id)}>
+                {marker}
+              </button>}
             </div>
           )
         })}

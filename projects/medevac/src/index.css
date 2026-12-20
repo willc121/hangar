@@ -225,7 +225,8 @@ h1 svg { width: 38px; }
 .flight-record .recovery { padding-left: 12px; border-left: 2px solid var(--cp-accent); color: var(--cp-text); }
 .flight-record .superseded { margin: 4px 0; }
 .timeline { border-top: 1px solid var(--cp-border); padding: 18px 28px; }
-.timeline-header, .controls, .clock { display: flex; align-items: center; }
+.timeline-header, .controls, .clock, .playback { display: flex; align-items: center; }
+.playback { gap: 10px; flex-wrap: wrap; margin-top: 16px; }
 .timeline-header { gap: 16px; flex-wrap: wrap; min-height: 28px; }
 .timeline-header p { font-size: 14px; color: var(--cp-text-muted); }
 .clock { font-weight: bold; gap: 8px; }

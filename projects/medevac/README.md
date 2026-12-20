@@ -1,8 +1,33 @@
 # Wheels Up: MEDEVAC Dispatch
 
-Two patients need a pickup at Cedar Clearing. The closest aircraft has no hoist. Decide which aircraft to assign, then see what the dispatcher can confirm if the reply disappears.
+**[Play in your browser](https://willc121.github.io/hangar/)** · No sign-in or installation required.
 
-![The fictional Alder Valley map with Rescue 24 recommended over the closer Rescue 12](docs/dispatch.png)
+Rescue 12 is closest to Cedar Clearing, but the pickup requires a hoist. Rescue 24 has one and is 3 km farther away. Change **Line 4** to **None** to see how that changes the recommendation.
+
+[![Rescue 24 selected for the pickup at Cedar Clearing](docs/dispatch.png)](https://willc121.github.io/hangar/)
+
+## Try a flight
+
+Pick a helicopter on the map or keep the recommendation. **Submit request**, approve the named aircraft, then **Send simulated task**. The flight plays at 10× speed. Pause, step ahead or replay it after handoff.
+
+Open **Try an interruption** before sending:
+
+- **Aircraft unavailable.** With the hoist required, approve Rescue 24, then mark it unavailable. Rescue 36 can take the job, but the original approval names Rescue 24. You have to approve the switch.
+- **Lost reply.** Turn on **Lose the reply and interrupt updates**, send, then press **+1 min** four times. The map still shows the last known position. **Reconnect by ID** reveals that the flight finished. Compare the event times with when the dispatcher learned about them. The record should show one task.
+
+The clock measures **request receipt to wheels up**, including time spent reconsidering an assignment. The crew can accept a task before takeoff, and the dispatcher can learn about takeoff much later. Neither timestamp tells you when the aircraft left.
+
+## Design notes
+
+The [simulator](src/simulation.ts) separates the flight schedule from what the dispatcher can see. A missing reply leaves the assignment on hold until the dispatcher checks the original task ID.
+
+Three ideas came from the public [Lattice SDK](https://www.anduril.com/lattice/lattice-sdk) and [developer guide](https://developer.anduril.com/guides/concepts/overview):
+
+- **Entities:** The [aircraft list](src/scenario.ts) records availability, pickup support and equipment. A [task catalog](https://developer.anduril.com/guides/tasks/overview#task-catalog) advertises support but doesn't enforce it at creation, so the app checks again at send.
+- **Tasks:** Acknowledgment (ACK), acceptance (WILCO) and departure are distinct. Unlike the [sample's executing-only check](https://github.com/anduril/sample-app-auto-reconnaissance/blob/7731446668b7016ee69f6882d3daff2935356c97/auto-reconnaissance/services/tasker.py#L116-L125), the simulator reserves the aircraft while the task is pending. [Lookup by ID](https://developer.anduril.com/reference/rest/tasks/get-task) can also recover a completed task.
+- **Objects:** Cedar Clearing links to a bundled illustration, following the [thumbnail example](https://github.com/anduril/sample-app-thumbnail/blob/4f6757efda06cbd6ad71ce60eb6979e68e9908f3/app.py#L21-L42).
+
+All locations, patients and timing are fictional. The peacetime request draws on [ATP 4-02.2](https://armypubs.army.mil/ProductMaps/PubForm/Details.aspx?PUB_ID=1007289), page 2-3 and table C-1. Medical authorization is assumed. The app runs in your browser without an SDK connection or live dispatch. Its behavior doesn't establish Lattice delivery guarantees or predict patient outcomes.
 
 ## Run locally
 
@@ -13,26 +38,8 @@ npm ci
 npm run dev
 ```
 
-Open the local URL printed by Vite. `npm run bundle` also creates **`dist/wheels-up-offline.html`**. Open that file directly without a server. The regular `npm run build` produces relative assets in `dist/` for a nested site path. Neither command publishes anything.
+Open the URL printed by Vite. For an offline copy, run `npm run bundle` and open `dist/wheels-up-offline.html` directly.
 
 Checks: `npm test`, `npm run lint`, `npm run typecheck`. Install Chromium once with `npx playwright install chromium`, then run `npm run test:browser` to build and test both the nested site and the offline file.
 
-## What to try
-
-1. **Compare aircraft.** Expand the 9-line request. Switch Line 4 from Hoist to None and back. Rescue 12 becomes eligible without the hoist. Submit the request, approve Rescue 24, then send the simulated task. These are separate decisions.
-2. **Change the assignment.** After approval, open **Try an interruption** and make Rescue 24 unavailable. Rescue 36 needs fresh approval. Even changing a selection back cannot revive an old approval.
-3. **Lose the reply.** Before sending, switch on **Lose the reply and interrupt updates**. Reconnect by ID after one simulated minute or after four. Compare event times with when the dispatcher learned them. Check the task count, then replay the same record or reset for a new request.
-
-The clock runs at 10×. Stepping pauses it. The dispatch interval includes deliberation from **request receipt to wheels up**, not acknowledgment, acceptance, reconnection or handoff. It is not a clinical score. Medical authorization is assumed; you approve only the assignment. The fictional peacetime fields draw on [ATP 4-02.2, p. 2-3 and Table C-1](https://armypubs.army.mil/ProductMaps/PubForm/Details.aspx?PUB_ID=1007289).
-
-## Conceptual mapping
-
-The public [Lattice SDK](https://www.anduril.com/lattice/lattice-sdk) and [developer concepts](https://developer.anduril.com/guides/concepts/overview) inform the vocabulary, not the runtime.
-
-| Concept | What the simulator does |
-| :--- | :--- |
-| Entities | Uses aircraft and site data. The [task catalog](https://developer.anduril.com/guides/tasks/overview#task-catalog) advertises support but is not checked at creation. The app rechecks pickup support, equipment and availability at send. |
-| Tasks | Separates receipt (ACK), acceptance (WILCO), execution and handoff (DONE_OK). Unlike the [sample’s executing-only check](https://github.com/anduril/sample-app-auto-reconnaissance/blob/7731446668b7016ee69f6882d3daff2935356c97/auto-reconnaissance/services/tasker.py#L116-L125), pending assignments stay reserved. Recovery models a [lookup by the original ID](https://developer.anduril.com/reference/rest/tasks/get-task), even after completion. |
-| Objects | Cedar Clearing references a bundled illustration, following the [thumbnail sample’s distinction between storing and linking media](https://github.com/anduril/sample-app-thumbnail/blob/4f6757efda06cbd6ad71ce60eb6979e68e9908f3/app.py#L21-L42). Nothing is uploaded. |
-
-**Simulation only.** All state is local and synthetic. No credentials, patient data, real locations, map services, telemetry, live dispatch, authentication or SDK connection. No delivery guarantee or operational guidance is implied.
+Publishing is manual. [Publish Wheels Up](../../.github/workflows/pages.yml) runs the build and publishes only `dist/` from `main` to GitHub Pages.

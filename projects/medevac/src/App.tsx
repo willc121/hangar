@@ -1,8 +1,9 @@
-import { useEffect, useReducer, useState } from 'react'
+import { useEffect, useReducer, useRef, useState } from 'react'
 import { Decision } from './Decision'
 import { Icon, Wordmark } from './Icon'
 import { Inspector, RequestSummary, Timeline } from './Record'
 import { dispatchView, initialState, reducer } from './simulation'
+import type { Action } from './simulation'
 import { Valley } from './Valley'
 
 function ThemeSwitch() {
@@ -22,6 +23,15 @@ export default function App() {
   const [state, dispatch] = useReducer(reducer, undefined, initialState)
   const { playing, generation } = state
   const view = dispatchView(state)
+  const workspace = useRef<HTMLDivElement>(null)
+
+  function decide(action: Action) {
+    if (action.type === 'send' || action.type === 'reconnect' || action.type === 'replay') {
+      const panel = workspace.current
+      if (panel && panel.getBoundingClientRect().top < 0) panel.scrollIntoView({ block: 'start' })
+    }
+    dispatch(action)
+  }
 
   useEffect(() => {
     if (!playing) return
@@ -43,12 +53,12 @@ export default function App() {
       </header>
       <main key={view.run}>
         <div className="sheet">
-          <div className="workspace">
+          <div className="workspace" ref={workspace}>
             <section className="overview" aria-label="Map and pickup request">
-              <Valley view={view} />
+              <Valley view={view} onSelect={id => dispatch({ type: 'select', id })} />
               <RequestSummary view={view} />
             </section>
-            <Decision view={view} dispatch={dispatch} />
+            <Decision view={view} dispatch={decide} />
           </div>
           <Timeline view={view} dispatch={dispatch} />
         </div>

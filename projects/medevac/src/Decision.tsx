@@ -1,5 +1,6 @@
 import type { Dispatch } from 'react'
 import { Icon } from './Icon'
+import { Playback } from './Record'
 import { clinic, dispatcher, exclusion, nearest, pickup, request } from './scenario'
 import { assignmentFor, currentApproval, time } from './simulation'
 import type { Action, DispatchView } from './simulation'
@@ -173,7 +174,9 @@ function primary(view: DispatchView): { label: string; action?: Action; help?: s
   }
   return {
     label: 'Send simulated task', action: { type: 'send', assignment },
-    help: 'Pickup support, equipment and availability are checked again at send.',
+    help: view.loseReply ? 'The reply will be lost. Reconnect by ID to find out what happened.'
+      : view.playing ? 'The flight plays at 10× speed. Pause or step through it after sending.'
+      : 'The clock is paused. Use Play or +10 s after sending.',
   }
 }
 
@@ -189,6 +192,7 @@ export function Decision({ view, dispatch }: Props) {
         <h2>{copy.title}</h2>
         <p className="reason">{copy.reason}</p>
       </div>
+      {view.intent && !view.complete && <div className="playback"><Playback view={view} dispatch={dispatch} /></div>}
       {view.intent ? <FlightRecord view={view} /> : <Choices view={view} dispatch={dispatch} />}
       {next && <div className="next-action">
         <button className="primary" disabled={!next.action}
@@ -197,7 +201,7 @@ export function Decision({ view, dispatch }: Props) {
             // A second click from the same gesture must not approve or send the next step.
             if (e.detail <= 1 && next.action) dispatch(next.action)
           }}>
-          {next.label}<Icon name={view.complete || view.stale ? 'reset' : 'forward'} />
+          {next.label}<Icon name={view.complete || view.stale ? 'reset' : next.action?.type === 'send' ? 'play' : 'forward'} />
         </button>
         {next.help && <p>{next.help}</p>}
       </div>}

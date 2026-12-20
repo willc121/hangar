@@ -27,27 +27,36 @@ export function RequestSummary({ view }: { view: DispatchView }) {
   )
 }
 
-export function Timeline({ view, dispatch }: { view: DispatchView; dispatch: Dispatch<Action> }) {
+type PlaybackProps = { view: DispatchView; dispatch: Dispatch<Action> }
+
+export function Playback({ view, dispatch }: PlaybackProps) {
+  return (
+    <>
+      <span className="clock" title="Simulated time in minutes and seconds">
+        <Icon name="clock" /> {time(view.now)}
+        <span>{view.complete ? 'End' : view.playing ? '10×' : 'Paused'}</span>
+      </span>
+      {!view.complete && <div className="controls">
+        <button onClick={() => dispatch({ type: 'togglePlayback' })}>
+          <Icon name={view.playing ? 'pause' : 'play'} />{view.playing ? 'Pause' : 'Play'}
+        </button>
+        <button aria-label="Step 10 seconds" title="Pause and advance 10 seconds"
+          onClick={() => dispatch({ type: 'step', seconds: 10 })}>+10 s</button>
+        {view.stale && <button aria-label="Step one minute" title="Pause and advance one minute"
+          onClick={() => dispatch({ type: 'step', seconds: 60 })}>+1 min</button>}
+      </div>}
+    </>
+  )
+}
+
+export function Timeline({ view, dispatch }: PlaybackProps) {
   const idle = view.receivedAt === null
   return (
     <section className="timeline" aria-label="Mission timeline">
       <div className="timeline-header">
         <h2>Timeline</h2>
-        {idle ? <p>The dispatch interval starts at request receipt and ends at wheels up.</p> : <>
-          <span className="clock" title="Simulated time in minutes and seconds">
-            <Icon name="clock" /> {time(view.now)}
-            <span>{view.complete ? 'End' : view.playing ? '10×' : 'Paused'}</span>
-          </span>
-          {!view.complete && <div className="controls">
-            <button onClick={() => dispatch({ type: 'togglePlayback' })}>
-              <Icon name={view.playing ? 'pause' : 'play'} />{view.playing ? 'Pause' : 'Play'}
-            </button>
-            <button aria-label="Step 10 seconds" title="Pause and advance 10 seconds"
-              onClick={() => dispatch({ type: 'step', seconds: 10 })}>+10 s</button>
-            {view.stale && <button aria-label="Step one minute" title="Pause and advance one minute"
-              onClick={() => dispatch({ type: 'step', seconds: 60 })}>+1 min</button>}
-          </div>}
-        </>}
+        {idle && <p>Choose an aircraft on the map, then submit, approve and send to watch the flight.</p>}
+        {!idle && (!view.intent || view.complete) && <Playback view={view} dispatch={dispatch} />}
       </div>
       {!idle && <ol className="timeline-list">
         {view.timeline.map((entry, i) =>
@@ -86,12 +95,11 @@ export function Inspector({ view }: { view: DispatchView }) {
           </table>}
         </section>
         <section>
-          <h3>Conceptual mapping, not API traffic</h3>
-          <p><strong>App.</strong> The simulator ranks aircraft, requires human approval, checks suitability again at send and holds a pending assignment. These are local rules, not platform guarantees.</p>
-          <p><strong>Entities.</strong> Aircraft report availability and equipment. A task catalog advertises pickup support but does not enforce it at task creation.</p>
-          <p><strong>Tasks.</strong> Receipt (ACK) is distinct from acceptance (WILCO). The app illustrates flight milestones during execution. After a lost reply, it looks up the original ID, even if the task has already ended.</p>
-          <p><strong>Objects.</strong> The {pickup.name} site references a bundled illustration. Referencing a file is separate from uploading it.</p>
-          <p>The interval measures simulated dispatch timing, not patient outcomes. Nothing leaves this browser.</p>
+          <h3>How this relates to Lattice</h3>
+          <p>This simulation runs in your browser without an SDK connection. The app decides which aircraft qualify and when to ask for approval.</p>
+          <p><strong>Entities.</strong> The aircraft list shows equipment and availability. A task catalog advertises pickup support, so the app checks it again before sending.</p>
+          <p><strong>Tasks.</strong> Receipt (ACK) and acceptance (WILCO) happen before takeoff. If a reply goes missing, the app checks the original task ID instead of dispatching again.</p>
+          <p><strong>Objects.</strong> The {pickup.name} record links to a local illustration. No file upload is needed.</p>
         </section>
       </div>
     </details>

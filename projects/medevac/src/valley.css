@@ -89,49 +89,83 @@ html[data-theme="dark"] .ridges { stroke-opacity: .65; }
   font-size: 12px;
   margin-top: 2px;
 }
-.airframe, .site-symbol {
-  background: var(--cp-surface);
+.aircraft { transition: none; }
+.aircraft button, .aircraft button:not(:disabled):hover {
   display: grid;
-  place-items: center;
+  justify-items: center;
+  padding: 0;
+  min-height: 0;
+  background: none;
+  color: inherit;
+  border: 0;
+  border-radius: 6px;
 }
+.aircraft button::before { content: ""; position: absolute; inset: -10px 0; }
+.aircraft button:focus-visible { outline-offset: 2px; }
+.aircraft button:enabled:hover .map-label { box-shadow: 0 0 0 3px var(--cp-highlight); }
 .airframe {
-  border: 1.5px solid var(--cp-text);
-  border-radius: 50%;
-  width: 48px;
-  height: 48px;
+  display: block;
+  width: min(24cqw, clamp(80px, 15cqw, 126px));
+  --cp-hull: var(--cp-text);
+  --cp-window: var(--cp-surface);
+  --cp-hatch: var(--cp-text-muted);
+  --cp-medical: var(--cp-danger);
 }
-.helicopter { width: 77%; display: block; }
-.selected .airframe {
+html[data-theme="dark"] .airframe {
+  --cp-hull: var(--cp-accent-fg);
+  --cp-window: var(--cp-text);
+  --cp-hatch: var(--cp-border-strong);
+  --cp-medical: color-mix(in srgb, var(--cp-danger) 65%, var(--cp-accent-fg));
+}
+.helicopter {
+  display: block;
+  width: 100%;
+  color: var(--cp-hull);
+  filter: drop-shadow(0 1px 0 var(--cp-window)) drop-shadow(0 -1px 0 var(--cp-window));
+}
+.helicopter .glass { fill: var(--cp-window); }
+.helicopter .panel { fill: var(--cp-hatch); }
+.helicopter .winch { fill: var(--cp-hatch); stroke: var(--cp-hull); stroke-width: 2; }
+.helicopter .medical-badge { fill: var(--cp-medical); stroke: var(--cp-window); stroke-width: 1.8; }
+.selected .airframe { width: min(26cqw, clamp(98px, 19cqw, 164px)); }
+.aircraft .map-label {
+  top: calc(100% + 4px);
+  border-radius: 6px;
+  padding: 3px 8px;
+}
+.selected .map-label {
   background: var(--cp-accent);
   color: var(--cp-accent-fg);
-  width: 56px;
-  height: 56px;
-  border: 2px solid var(--cp-surface);
-  outline: 2px solid var(--cp-accent);
+  text-shadow: none;
 }
-.selected .map-label { top: calc(100% + 9px); }
 .aircraft[data-aircraft="12"] .map-label {
   top: 50%;
   left: calc(100% + 9px);
   transform: translateY(-50%);
   text-align: left;
 }
-.unavailable .airframe { border-style: dashed; }
+.unavailable .helicopter { opacity: .5; }
 .unavailable .airframe::after {
   content: "";
-  width: 96%;
+  width: 65%;
+  top: 50%;
+  left: 17.5%;
   border-top: 2px solid var(--cp-text);
   box-shadow: 0 1px var(--cp-surface);
-  transform: rotate(-40deg);
+  transform: rotate(-27deg);
   position: absolute;
 }
 .stale .airframe {
   background: var(--cp-surface);
-  color: var(--cp-text);
-  border: 2px dashed var(--cp-text);
-  outline: 0;
+  outline: 2px dashed var(--cp-text);
+  outline-offset: 2px;
+  border-radius: 6px;
 }
+.stale .map-label { background: var(--cp-surface); color: var(--cp-text); }
 .site-symbol {
+  background: var(--cp-surface);
+  display: grid;
+  place-items: center;
   height: 36px;
   width: 36px;
   border-radius: 8px;
@@ -156,6 +190,18 @@ html[data-theme="dark"] .ridges { stroke-opacity: .65; }
 .site .map-label { top: calc(100% + 20px); }
 .moving { z-index: 2; }
 
+@media (prefers-reduced-motion: no-preference) {
+  .in-flight .moving { transition: left 100ms linear, top 100ms linear; }
+  .in-flight .moving .main-rotor {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: sweep 175ms ease-in-out infinite alternate;
+  }
+  .in-flight .moving .tail-rotor { animation: turn 650ms linear infinite; }
+  @keyframes sweep { to { transform: scaleX(.6); } }
+  @keyframes turn { to { transform: rotate(1turn); } }
+}
+
 @media (height <= 760px), (width < 1120px) {
   .map { --map-height: 440px; }
 }
@@ -172,8 +218,6 @@ html[data-theme="dark"] .ridges { stroke-opacity: .65; }
   .map-heading { top: 12px; }
   .map-caption { bottom: 12px; }
   .map-label { font-size: 13px; }
-  .airframe { width: 40px; height: 40px; }
-  .selected .airframe { width: 46px; height: 46px; }
   .site-symbol { height: 30px; width: 30px; font-size: 18px; }
   .clearing .site-symbol { width: 24px; height: 24px; }
   .site .map-label { top: calc(100% + 15px); }
@@ -185,9 +229,8 @@ html[data-theme="dark"] .ridges { stroke-opacity: .65; }
   .map-heading span::before { margin-right: 6px; }
   .map-label { top: calc(100% + 3px); font-size: 12px; }
   .map-label small { font-size: 12px; margin: 0; }
-  .selected .map-label { top: calc(100% + 5px); }
-  .airframe { width: 32px; height: 32px; }
-  .selected .airframe { width: 38px; height: 38px; }
+  .aircraft .map-label { padding: 2px 5px; }
+  .aircraft[data-aircraft="12"] .map-label { left: calc(100% + 3px); }
   .site-symbol { height: 26px; width: 26px; font-size: 16px; }
   .site .map-label { top: calc(100% + 11px); }
   .site .map-label small { display: none; }
