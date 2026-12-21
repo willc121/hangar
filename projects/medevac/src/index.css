@@ -212,6 +212,11 @@ html:has(.case-record[open]) { overflow: hidden; }
 .case-record form button { padding: 8px 16px; }
 .last-report { margin-bottom: 16px; }
 .last-report p + p { color: var(--secondary); margin-top: 4px; }
+.radio-log { margin-bottom: 16px; }
+.radio-log ol { list-style: none; padding: 0; }
+.radio-log li { display: grid; grid-template-columns: 56px 1fr; gap: 8px; padding: 6px 0; border-top: 1px solid var(--rule); }
+.radio-log time { font: 600 14px/21px var(--mono); }
+.radio-log p { margin-top: 6px; color: var(--secondary); font-size: 14px; }
 .reports { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
 .report { border-top: 1px solid var(--rule); }
 .report dl { background: var(--paper); padding: 12px; }

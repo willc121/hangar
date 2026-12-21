@@ -6,11 +6,13 @@ When I flew Army DUSTOFF missions, we called in over the radio and operations lo
 
 ## Follow the patient
 
+[Read the crew calls at 1003Z](https://willc121.github.io/hangar/?at=1003Z). Open **Case record** for the four simulated DUSTOFF reports. The helicopter is back at Maymana. Close the record and confirm the handoff to GHOST. Responsibility changes, but the helicopter is not available again until 1023Z.
+
 [Open the handoff at 1130Z](https://willc121.github.io/hangar/#arrival). The C-130 has landed, but the surgical team still has the patient. Choose **Show the handoff**, then **Test a late update** and **Replay 1130Z report**. The old arrival report cannot undo the transfer.
 
 [Start the exercise](https://willc121.github.io/hangar/) on **Care handoffs**. Select **Task DUSTOFF 1**, then **Play**. Playback pauses for the forward handoff and the Patient Movement Request (PMR). Confirm each action, then resume.
 
-**Case record** pauses playback to show the 9-line, MIST report and handoff history. **Dispatch** shows the full chart, fleet and tasks at the same time.
+**Case record** pauses playback to show crew calls, the 9-line, MIST report and handoff history. **Dispatch** shows the full chart, fleet and tasks at the same time.
 
 The crew launches 6 minutes after receiving the 9-line, within the exercise's 15-minute launch target. The patient's elapsed time starts at injury. At [0943Z](https://willc121.github.io/hangar/?at=0943Z), the estimated landing is 58 minutes after injury. The app records time to surgical care only when GHOST accepts the patient.
 

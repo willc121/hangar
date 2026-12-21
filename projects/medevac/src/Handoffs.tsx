@@ -1,6 +1,6 @@
 import { useRef } from 'react'
 import { Icon } from './Icon'
-import { aircraft, custody, leadTime, patient, precedence, targets, times } from './scenario'
+import { aircraft, custody, events, leadTime, patient, precedence, targets, times } from './scenario'
 import { zulu } from './simulation'
 import type { Mission } from './simulation'
 
@@ -63,6 +63,7 @@ export function CasePanel({ view, onConfirm, onPause }: CaseProps) {
 
 function CaseRecord({ view, onPause }: Pick<CaseProps, 'view' | 'onPause'>) {
   const dialog = useRef<HTMLDialogElement>(null)
+  const calls = events.filter(event => event.radioCall && event.at <= view.now)
   function inspect() {
     if (view.playing) onPause()
     dialog.current?.showModal()
@@ -70,7 +71,7 @@ function CaseRecord({ view, onPause }: Pick<CaseProps, 'view' | 'onPause'>) {
   return (
     <>
       <button className="record-link" aria-haspopup="dialog" onClick={inspect}>
-        Case record <span>9-line, MIST &amp; history</span><Icon name="arrow" />
+        Case record <span>Radio, 9-line &amp; MIST</span><Icon name="arrow" />
       </button>
       <dialog className="case-record" ref={dialog} aria-labelledby="record-title">
         <form method="dialog">
@@ -83,13 +84,19 @@ function CaseRecord({ view, onPause }: Pick<CaseProps, 'view' | 'onPause'>) {
           {view.eta &&
             <p>{view.eta.aircraft} → {view.eta.location} · ETA {zulu(view.eta.at)} · {view.eta.remaining} remaining</p>}
         </div>
+        {calls.length > 0 && <section className="radio-log" aria-label="Simulated radio calls">
+          <h3>Simulated radio calls</h3>
+          <ol>{calls.map(call =>
+            <li key={call.at}><time>{zulu(call.at)}</time><span>{call.radioCall}</span></li>)}</ol>
+          <p>POI: Point of injury · RTB: Return to base</p>
+        </section>}
         <div className="reports">
-          <details className="report request" open>
+          <details className="report request" open={!calls.length}>
             <summary>9-line MEDEVAC request<Icon name="chevron" /></summary>
             <dl>{patient.nineLine.map((line, i) =>
               <div key={line}><dt>L{i + 1}</dt><dd>{line}</dd></div>)}</dl>
           </details>
-          <details className="report mist" open>
+          <details className="report mist" open={!calls.length}>
             <summary>MIST report<Icon name="chevron" /></summary>
             <dl>{patient.mist.map(([code, text]) =>
               <div key={code}><dt>{code}</dt><dd>{text}</dd></div>)}</dl>
