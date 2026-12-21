@@ -99,7 +99,7 @@ export const transports = [
   },
   {
     id: 'T1.2', aircraft: aircraft[2], via: 'maymana', label: '~230 NM · ~50 MIN',
-    tasked: times.alert, depart: times.aeLaunch, arrive: times.aeArrival, stop: 'ON DECK',
+    tasked: times.alert, depart: times.aeLaunch, arrive: times.aeArrival, stop: 'LANDED',
     return: times.aeReturn, end: times.role3, ready: null,
   },
 ] as const
@@ -133,7 +133,7 @@ export const events: readonly Event[] = [
   { at: times.onScene, title: 'DUSTOFF 1 on scene at POI', handoff: 'Ground force medic → DUSTOFF 1 flight medic' },
   { at: times.departScene, title: 'DUSTOFF 1 wheels up from POI' },
   {
-    at: times.role2, title: 'DUSTOFF 1 on deck, Maymana (Role 2)', handoff: 'DUSTOFF flight medic → GHOST',
+    at: times.role2, title: 'DUSTOFF 1 landed at Maymana (Role 2)', handoff: 'DUSTOFF flight medic → GHOST',
     action: 'Confirm handoff to GHOST', recorded: 'GHOST accepted care', hold: true,
   },
   {
@@ -143,9 +143,9 @@ export const events: readonly Event[] = [
   { at: times.refueled, title: 'DUSTOFF 1 refueled', note: 'DUSTOFF 1 · FIRST UP' },
   { at: times.aeLaunch, title: 'C-130 wheels up Bagram' },
   { at: times.movementReady, title: 'GHOST completes damage control surgery', note: 'Patient ready for movement' },
-  { at: times.aeArrival, title: 'C-130 on deck Maymana', note: 'Handoff pending' },
+  { at: times.aeArrival, title: 'C-130 landed at Maymana', note: 'Handoff pending' },
   { at: times.aeReturn, title: 'C-130 wheels up Maymana', handoff: 'GHOST → AE crew + CCATT' },
-  { at: times.role3, title: 'C-130 on deck Bagram', handoff: 'Role 3, Craig Joint Theater Hospital' },
+  { at: times.role3, title: 'C-130 landed at Bagram', handoff: 'Role 3, Craig Joint Theater Hospital' },
 ]
 
 export const brief = {

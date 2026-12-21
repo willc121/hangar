@@ -1,8 +1,8 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { acceptance, arrival, onward, replayReports } from './briefing'
 import type { Chapter } from './briefing'
 import { Icon } from './Icon'
-import { arrivalWithoutAlert, comparison, flightMinutes, launchMinutes, patient, times, transports } from './scenario'
+import { aircraft, arrivalWithoutAlert, comparison, flightMinutes, launchMinutes, locations, patient, times, transports } from './scenario'
 import { zulu } from './simulation'
 import airplane from './assets/c130.webp?inline'
 import './brief.css'
@@ -10,15 +10,23 @@ import './brief.css'
 const minutes = (interval: number) => interval / 60
 const aircraftName = onward.aircraft.callsign
 
+function ReferencePhoto() {
+  return (
+    <>
+      <img src={airplane} width="1800" height="890"
+        alt={`Reference photograph of a ${aircraftName} banking over snow-covered mountains. Not from this mission.`} />
+      <figcaption>Reference photo · Edward Eagerton · Not this mission</figcaption>
+    </>
+  )
+}
+
 function TimingFigure({ waiting }: { waiting: boolean }) {
   const span = arrivalWithoutAlert - times.alert
   return (
     <figure className="timing-figure">
-      <img src={airplane} width="1800" height="890"
-        alt={`Reference photograph of a ${aircraftName} banking over snow-covered mountains. Not from this mission.`} />
-      <figcaption>Reference photo · Edward Eagerton · Not this mission</figcaption>
+      <ReferencePhoto />
       <div className="timing-chart">
-        <div className="chart-key"><span>Request</span><span>{launchMinutes} min launch + {flightMinutes} min flight</span><span>On deck</span></div>
+        <div className="chart-key"><span>Request</span><span>{launchMinutes} min launch + {flightMinutes} min flight</span><span>Arrival</span></div>
         {comparison.map((option, i) => (
           <div className="timing-row" key={option.name} data-selected={waiting === (i === 1)}>
             <span>{option.name}</span><time>{zulu(option.request)}</time>
@@ -98,13 +106,13 @@ function Handoff({ accepted }: { accepted: boolean }) {
           <span>{accepted ? 'Receiving medical crew' : 'Surgical team'}</span>
         </div>
       </figure>
-      <section className="narrative">
+      <section className="narrative handoff">
         <div className="intro">
           <div className="label">{patient.id} / Transfer of care</div>
-          <h2>{accepted ? 'The crew accepts care.' : 'The plane has landed. Who has the patient?'}</h2>
+          <h2>{accepted ? 'The air medical crew accepts care.' : `The ${aircraftName} has landed. Who has the patient?`}</h2>
           <p>{accepted
-            ? 'The medical crew takes responsibility at handoff. The case stays open until the hospital accepts the patient.'
-            : 'Dispatch reports the plane on the ground. The surgical team still has the patient.'}</p>
+            ? 'The case stays open until the hospital accepts the patient.'
+            : `${holder.with}, the surgical team at ${locations[onward.via].short}, still has the patient.`}</p>
         </div>
         <div className="compare" role="group" aria-label="Inspect the handoff">
           <a href="#arrival" aria-current={!accepted ? 'step' : undefined}>{zulu(times.aeArrival)} · Arrival</a>
@@ -123,6 +131,7 @@ function Handoff({ accepted }: { accepted: boolean }) {
 
 function Platform() {
   const [replayed, setReplayed] = useState(false)
+  const photo = useRef<HTMLDialogElement>(null)
   const { reports, holder, trace } = replayReports(replayed)
   const latest = reports[1]
   return (
@@ -150,15 +159,25 @@ function Platform() {
       </section>
       <section className="narrative">
         <div className="intro">
-          <div className="label">Product decision / C2 platform</div>
-          <h2>What should the platform own?</h2>
-          <p>I'd give developers a replay test. I wouldn't add patient custody to the shared task model.</p>
+          <div className="label">Lattice concepts · Simulation only</div>
+          <h2>What should the platform share?</h2>
+          <p>Share flight updates across apps. Keep the authority to accept care with the receiving team.</p>
         </div>
         <dl className="scope-list">
-          <div><dt>Reuse from Lattice</dt><dd>Asset identity, task IDs, assignees and status versions.</dd></div>
-          <div><dt>Keep in MEDEVAC</dt><dd>Patient details, who can accept care and when a case closes.</dd></div>
-          <div><dt>Test with logistics</dt><dd>Can the same replay test distinguish a truck arriving from a customer signing for cargo?</dd></div>
+          <div><dt>Entities</dt><dd>{aircraft.length} aircraft, each with its own position and readiness.</dd></div>
+          <div><dt>Tasks</dt><dd>{patient.id} links two assignments: {transports.map(task => `${task.aircraft.callsign} (${task.id})`).join(' and ')}.</dd></div>
+          <div><dt>Objects</dt><dd>A stored file, like this <button className="photo-link" aria-haspopup="dialog"
+            onClick={() => photo.current?.showModal()}>{aircraftName} reference photo</button>.</dd></div>
+          <div><dt>Video</dt><dd>A live feed could show a landing, not who accepted care. No feed is connected.</dd></div>
         </dl>
+        <dialog className="case-record photo-example" ref={photo} aria-labelledby="photo-title">
+          <form method="dialog">
+            <h2 id="photo-title">{aircraftName} reference photo</h2>
+            <button>Close</button>
+          </form>
+          <figure><ReferencePhoto /></figure>
+          <p>This file is bundled with the demo. In Lattice, an aircraft Entity could link to the stored Object. A photo cannot confirm a handoff.</p>
+        </dialog>
         <div className="trace-action">
           <button className={replayed ? '' : 'primary'} onClick={() => setReplayed(!replayed)}>
             {replayed ? 'Reset replay' : `Replay ${zulu(times.aeArrival)} report`}<Icon name="checkBack" />
@@ -187,7 +206,7 @@ function DesignNote() {
         </section>
         <section>
           <h2>Reference material</h2>
-          <p>Public Lattice <a href="https://developer.anduril.com/guides/entities/overview" rel="noreferrer" target="_blank">Entities</a> and <a href="https://developer.anduril.com/guides/tasks/overview#task-versions" rel="noreferrer" target="_blank">Tasks</a> guides. These are simulated flight reports ordered within the exercise. No SDK connection or delivery guarantee.</p>
+          <p>Public Lattice guides: <a href="https://developer.anduril.com/guides/entities/overview" rel="noreferrer" target="_blank">Entities</a>, <a href="https://developer.anduril.com/guides/tasks/overview#task-versions" rel="noreferrer" target="_blank">Tasks</a>, <a href="https://developer.anduril.com/guides/objects/overview" rel="noreferrer" target="_blank">Objects</a> and <a href="https://developer.anduril.com/guides/video/overview" rel="noreferrer" target="_blank">Video</a>. The demo uses local data and its own flight labels, not a live SDK connection.</p>
           <p><a href="https://www.flickr.com/photos/usairforce/32546022423/" rel="noreferrer" target="_blank">Reference photograph</a> by Staff Sgt. Edward Eagerton, public domain. Cropped, monochrome, markings obscured. The appearance of U.S. Department of War (DoW) visual information does not imply or constitute DoW endorsement.</p>
         </section>
       </div>

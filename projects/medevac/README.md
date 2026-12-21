@@ -6,6 +6,8 @@ When I flew Army DUSTOFF missions, we called in over the radio and operations lo
 
 ## Follow the patient
 
+[Open the handoff at 1130Z](https://willc121.github.io/hangar/#arrival). The C-130 has landed, but the surgical team still has the patient. Choose **Show the handoff**, then **Test a late update** and **Replay 1130Z report**. The old arrival report cannot undo the transfer.
+
 [Start the exercise](https://willc121.github.io/hangar/) on **Care handoffs**. Select **Task DUSTOFF 1**, then **Play**. Playback pauses for the forward handoff and the Patient Movement Request (PMR). Confirm each action, then resume.
 
 **Case record** pauses playback to show the 9-line, MIST report and handoff history. **Dispatch** shows the full chart, fleet and tasks at the same time.
@@ -20,9 +22,18 @@ The crew launches 6 minutes after receiving the 9-line, within the exercise's 15
 2. **Handoff.** The aircraft lands at 1130Z. The medical crew accepts care at 1150Z. Treating those as one event would put the wrong team on the record for 20 minutes.
 3. **Platform.** Replay the older arrival report. The newer task status must hold, the number of tasks must stay at two and the care record must not change.
 
-## Platform decision
+## Where Lattice fits
 
-I would start with a developer example and a repeatable out-of-order delivery test. The public Lattice [Entities](https://developer.anduril.com/guides/entities/overview) and [Tasks](https://developer.anduril.com/guides/tasks/overview#task-versions) guides already describe asset IDs and versioned task status. I would keep patient details, acceptance authority and case closure in the medical application. The [local replay](src/briefing.ts) uses the exercise event order; it does not implement Lattice or test its delivery guarantees.
+The [Platform view](https://willc121.github.io/hangar/#platform) illustrates four public Lattice concepts. This is a standalone simulation, not an SDK integration.
+
+| Concept | Example |
+| --- | --- |
+| [Entities](https://developer.anduril.com/guides/entities/overview) | The three aircraft have separate identities, positions and readiness states. |
+| [Tasks](https://developer.anduril.com/guides/tasks/overview#task-versions) | T1.1 and T1.2 are separate flight assignments for one case. The [replay](src/briefing.ts) uses local event order and flight labels, not Lattice status codes or delivery guarantees. |
+| [Objects](https://developer.anduril.com/guides/objects/overview) | A stored file can be associated with an aircraft. Select **C-130 reference photo** to see a local example. |
+| [Video](https://developer.anduril.com/guides/video/overview) | A live stream can be linked to an asset. A camera might show an aircraft landing, but it cannot establish who accepted care. No stream is connected. |
+
+I'd share aircraft identity and versioned task updates across applications. The medical app would control patient details, who can accept care and when a case closes.
 
 I'd try the example with a logistics team next. A driver arriving and a recipient signing for cargo also happen separately. I'd measure time to a correct integration, duplicate tasks and premature transfers. If the teams need different permissions or definitions of acceptance, keep the shared test and skip a new service.
 

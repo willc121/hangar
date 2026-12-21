@@ -59,12 +59,12 @@ describe('exercise record', () => {
       ['0918Z', 'T+0:13', '1/2', 0, 'WHEELS UP'],
       ['0938Z', 'T+0:33', '1/2', 1, 'ON SCENE'],
       ['0943Z', 'T+0:38', '1/2', 1, 'WHEELS UP'],
-      ['1003Z', 'T+0:58', '1/2', 1, 'ON DECK'],
+      ['1003Z', 'T+0:58', '1/2', 1, 'LANDED'],
       ['1010Z', 'T+1:05', '1/2', 2, 'COMPLETE'],
       ['1023Z', 'T+1:18', '2/2', 2, 'COMPLETE/TASKED'],
       ['1040Z', 'T+1:35', '2/2', 2, 'COMPLETE/WHEELS UP'],
       ['1125Z', 'T+2:20', '2/2', 2, 'COMPLETE/EN ROUTE'],
-      ['1130Z', 'T+2:25', '2/2', 2, 'COMPLETE/ON DECK'],
+      ['1130Z', 'T+2:25', '2/2', 2, 'COMPLETE/LANDED'],
       ['1150Z', 'T+2:45', '2/2', 3, 'COMPLETE/WHEELS UP'],
       ['1240Z', 'T+3:35', '2/2', 4, 'COMPLETE/COMPLETE'],
     ])
@@ -76,10 +76,10 @@ describe('exercise record', () => {
   it.each(speeds)('stops exactly for both operator actions at %i× and cannot bypass them on Play', speed => {
     const tasked = confirm({ ...initial, speed })
     expect(mission(tasked).tasks).toMatchObject([{ id: 'T1.1', status: 'TASKED' }])
-    const onDeck = runToStop(play(tasked))
-    expect(mission(onDeck)).toMatchObject({ now: times.role2, hold: true, injuryToCareMinutes: null })
-    expect(play(onDeck)).toBe(onDeck)
-    const accepted = confirm(onDeck)
+    const landed = runToStop(play(tasked))
+    expect(mission(landed)).toMatchObject({ now: times.role2, hold: true, injuryToCareMinutes: null })
+    expect(play(landed)).toBe(landed)
+    const accepted = confirm(landed)
     expect(mission(accepted)).toMatchObject({ current: 2, injuryToCareMinutes: 58, tasks: [{ status: 'COMPLETE' }] })
     const alert = runToStop(play(accepted))
     expect(alert.now).toBe(times.alert)

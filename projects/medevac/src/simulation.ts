@@ -69,7 +69,7 @@ function taskView(task: Transport, now: number, pending: boolean) {
     : now < task.depart ? 'TASKED'
     : route.active && now - route.departure < 60 ? 'WHEELS UP'
     : route.active ? 'EN ROUTE'
-    : now >= task.end ? 'ON DECK' : task.stop
+    : now >= task.end ? 'LANDED' : task.stop
   const time = complete ? task.end : now < task.arrive ? task.arrive : task.end
   return { ...task, route, issued, complete, status, time }
 }
@@ -84,7 +84,7 @@ export function mission(s: State) {
     const task = tasks.find(t => t.aircraft === asset)
     const ready = !task || (task.ready !== null && s.now >= task.ready)
     const state = ready || (asset.medevac && s.now < task.depart) ? asset.state
-      : task.complete ? 'ON DECK' : task.status
+      : task.complete ? 'LANDED' : task.status
     return {
       ...asset, state, available: state === asset.state, task: task && !task.complete ? task.id : null,
       position: task?.route.position ?? project(locations[asset.base]),
@@ -96,7 +96,7 @@ export function mission(s: State) {
   const coverage = fleet.filter(a => a.medevac)
   const available = coverage.filter(a => a.available)
   const activeTask = tasks.find(task => !task.complete)
-  const eta = activeTask && activeTask.status !== 'ON DECK' && activeTask.time > s.now ? {
+  const eta = activeTask && activeTask.status !== 'LANDED' && activeTask.time > s.now ? {
     aircraft: activeTask.aircraft.callsign,
     at: activeTask.time,
     location: locations[s.now < activeTask.arrive ? activeTask.via : activeTask.aircraft.base].short,

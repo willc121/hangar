@@ -173,9 +173,19 @@
 }
 .holder span, .case-trace dt { color: var(--rule); }
 .decision-rule { padding-top: 16px; border-top: 1px solid var(--rule); }
-.scope-list > div { padding-block: 12px; border-top: 1px solid var(--rule); }
-.scope-list dt { margin-bottom: 4px; color: var(--ink); font-weight: 600; }
+.scope-list > div {
+  padding-block: 12px;
+  border-top: 1px solid var(--rule);
+  display: grid;
+  grid-template-columns: 80px 1fr;
+  gap: 8px;
+}
+.scope-list dt { padding-top: 4px; color: var(--ink); font-weight: 600; }
 .scope-list dd { font-size: 16px; }
+.photo-link { padding: 0; border: 0; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.photo-example form h2 { font-size: 22px; }
+.photo-example img { display: block; width: 100%; height: auto; }
+.photo-example figcaption { padding-block: 8px 16px; color: var(--secondary); font-size: 14px; }
 .replay-trace .task-trace li { grid-template-columns: .85fr .85fr 1.35fr 1fr; }
 .trace-action { display: flex; margin-top: auto; align-items: center; justify-content: space-between; gap: 16px; }
 .trace-action button, .trace-action a {
@@ -210,13 +220,17 @@
   .briefing.wrap { max-width: 760px; }
   .spread { display: flex; flex-direction: column; gap: 16px; padding-bottom: var(--space); }
   .narrative { display: contents; }
-  .narrative > * { margin-inline: var(--space); }
+  .narrative > :not(dialog) { margin-inline: var(--space); }
   .intro { order: -1; margin-top: var(--space); gap: 10px; }
+  .handoff .compare, .handoff .decision-rule { order: 1; }
   .scope-list { order: 1; }
   .timing-figure img { height: auto; max-height: 260px; min-height: 0; flex: none; }
   .narrative h2 { font-size: 36px; }
   .chapters { justify-content: space-between; }
   .chapters a:not(:last-child)::after { display: none; }
+}
+@media (width < 960px) and (height < 780px) {
+  .handoff .primary { order: -1; }
 }
 @media (width < 600px) {
   .briefing.wrap { --space: 16px; }
@@ -225,6 +239,7 @@
   .chapters a[aria-current] span { padding-inline: 3px; }
   .narrative { gap: 14px; }
   .narrative h2 { font-size: 32px; }
+  .scope-list > div { grid-template-columns: 1fr; gap: 4px; }
   .compare button, .compare a { padding-inline: 4px; font-size: 14px; }
   .timing-chart { margin-inline: 12px; padding-block: 12px 16px; }
   .timing-figure figcaption { padding: 6px 12px; line-height: 16px; }
