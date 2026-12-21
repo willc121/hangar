@@ -21,7 +21,7 @@ export function locate({ x, y }: Point) {
 }
 
 export function track(task: Transport, now: number) {
-  const home = project(locations[task.aircraft.base])
+  const home = project(locations[task.base])
   const stop = project(locations[task.via])
   const returning = now >= task.return
   const start = returning ? stop : home

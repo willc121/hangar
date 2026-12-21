@@ -70,8 +70,12 @@ function taskView(task: Transport, now: number, pending: boolean) {
     : route.active && now - route.departure < 60 ? 'WHEELS UP'
     : route.active ? 'EN ROUTE'
     : now >= task.end ? 'LANDED' : task.stop
+  // A flight can finish its task before its aircraft are ready for another call.
+  const readiness = !issued || (task.ready !== null && now >= task.ready) ? 'READY'
+    : now < task.end ? 'COMMITTED'
+    : task.ready !== null ? 'REFUELING' : 'LANDED'
   const time = complete ? task.end : now < task.arrive ? task.arrive : task.end
-  return { ...task, route, issued, complete, status, time }
+  return { ...task, route, issued, complete, status, readiness, time }
 }
 
 export function mission(s: State) {
@@ -79,30 +83,27 @@ export function mission(s: State) {
   const event = events[index]
   const pending = !!event.action && event.at === s.now && !s.confirmed && !s.playing
   const routes = transports.map(task => taskView(task, s.now, pending))
+  const [dustoff] = routes
   const tasks = routes.filter(task => task.issued)
   const fleet = aircraft.map(asset => {
-    const task = tasks.find(t => t.aircraft === asset)
-    const ready = !task || (task.ready !== null && s.now >= task.ready)
-    const state = ready || (asset.medevac && s.now < task.depart) ? asset.state
-      : task.complete ? 'LANDED' : task.status
+    const task = tasks.find(t => t.members.some(member => member === asset))
+    const state = task?.readiness === 'COMMITTED' ? task.status : task?.readiness ?? 'READY'
     return {
-      ...asset, state, available: state === asset.state, task: task && !task.complete ? task.id : null,
+      ...asset, state, available: state === 'READY', task: task && !task.complete ? task.id : null,
       position: task?.route.position ?? project(locations[asset.base]),
     }
   })
   const current = custody.findLastIndex(c => c.at < s.now || (c.at === s.now && !pending))
   const transport = routes.find(task => task.route.active && s.now >= task.return)
   const site = itinerary[routes.filter(task => s.now >= task.end).length]
-  const coverage = fleet.filter(a => a.medevac)
-  const available = coverage.filter(a => a.available)
   const activeTask = tasks.find(task => !task.complete)
   const eta = activeTask && activeTask.status !== 'LANDED' && activeTask.time > s.now ? {
-    aircraft: activeTask.aircraft.callsign,
+    aircraft: activeTask.name,
     at: activeTask.time,
-    location: locations[s.now < activeTask.arrive ? activeTask.via : activeTask.aircraft.base].short,
+    location: locations[s.now < activeTask.arrive ? activeTask.via : activeTask.base].short,
     remaining: duration(activeTask.time - Math.floor(s.now / 60) * 60),
   } : null
-  const injuryToLandingMinutes = eta && activeTask?.aircraft.medevac && s.now >= activeTask.arrive
+  const injuryToLandingMinutes = eta && activeTask === dustoff && s.now >= dustoff.arrive
     ? (eta.at - times.injury) / 60 : null
   const injuryToCareMinutes = custody[current].at >= times.role2
     ? (times.role2 - times.injury) / 60 : null
@@ -110,7 +111,7 @@ export function mission(s: State) {
     ...s, index, event, pending, hold: awaitingAction(s), fleet, tasks, routes, current, site,
     patientPosition: transport?.route.position ?? project(locations[site]),
     airborne: !!transport && s.now !== transport.return,
-    coverage: `${available.length}/${coverage.length}`, fullCoverage: available.length === coverage.length,
+    pairReadiness: dustoff.readiness,
     eta, injuryToLandingMinutes, injuryToCareMinutes,
     closed: s.now === times.role3,
     elapsed: `T+${duration(s.now - times.injury)}`,

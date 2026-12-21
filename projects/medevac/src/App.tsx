@@ -6,7 +6,7 @@ import { AssetBoard, Tasks } from './Dispatch'
 import { CasePanel } from './Handoffs'
 import { Icon } from './Icon'
 import { MissionMap } from './MissionMap'
-import { brief, custody, events, itinerary, leadTime, locations, precedence, times } from './scenario'
+import { brief, custody, events, itinerary, leadTime, locations, precedence, times, transports } from './scenario'
 import { initial, mission, reducer, speeds, tickMs, zulu } from './simulation'
 import type { Action, Mission } from './simulation'
 
@@ -57,7 +57,7 @@ function Header({ now, tab }: { now: number; tab: 'brief' | 'dispatch' | 'handof
 function Summary({ view }: { view: Mission }) {
   const next = custody[view.current + 1]
   return (
-    <section className="summary" aria-label="Patient and coverage">
+    <section className="summary" aria-label="Patient and flight readiness">
       <div className="custody-strip">
         <div><span className="label">Patient with</span><strong>{custody[view.current].with}</strong></div>
         {next && <>
@@ -65,8 +65,8 @@ function Summary({ view }: { view: Mission }) {
           <div><span className="label">Next</span><strong>{next.with}</strong></div>
         </>}
       </div>
-      <div className={`coverage status ${view.fullCoverage ? 'green' : 'amber'}`}>
-        <span>MEDEVAC COVERAGE</span> <strong>{view.coverage}</strong>
+      <div className={`coverage status ${view.pairReadiness === 'READY' ? 'green' : 'amber'}`}>
+        <span>{transports[0].name}</span> <strong>{view.pairReadiness}</strong>
       </div>
     </section>
   )

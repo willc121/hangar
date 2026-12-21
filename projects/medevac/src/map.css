@@ -174,13 +174,16 @@
 .care .projection { margin-block: 0; }
 .care .site-name strong, .care .site-name span, .care .site-name::before { display: none; }
 .care .site-name b { display: block; font: 600 clamp(15px, 2.5cqw, 22px)/1.2 var(--heading); }
+.care .site-name { z-index: 1; }
 .care .site-0 .site-name { left: -12px; top: 14px; }
 .care .site-1 .site-name { left: 12px; top: -28px; }
 .care .site-2 .site-name { right: -12px; top: -44px; }
 .care .map-asset { --lift: clamp(30px, 10cqw, 80px); }
+.care .rack-1 { --lift: clamp(36px, 10cqw, 80px); }
 .care .rack-2 { --lift: clamp(10px, 14cqw - 24px, 64px); }
-.care .rack-2::before { top: 0; bottom: auto; }
-.care .rack-2 .designator { top: var(--lift); bottom: auto; left: min(-10px, 100cqw - var(--pin-x) - 64px); }
+.care .rack-1::before, .care .rack-2::before { top: 0; bottom: auto; }
+.care .rack-1 .designator, .care .rack-2 .designator { top: var(--lift); bottom: auto; }
+.care .rack-2 .designator { left: min(-10px, 100cqw - var(--pin-x) - 64px); }
 .care .north { top: 16px; right: 16px; }
 @container frame (width < 620px) {
   .care .north { top: 8px; right: 8px; }

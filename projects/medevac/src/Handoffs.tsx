@@ -37,7 +37,7 @@ export function CasePanel({ view, onConfirm, onPause }: CaseProps) {
   const { event, pending } = view
   const flight = view.tasks.at(-1)
   const enRoute = flight?.status === 'EN ROUTE' && flight.route.departure === event.at
-  const update = enRoute ? `${flight.aircraft.callsign} en route` : !pending && event.recorded
+  const update = enRoute ? `${flight.name} en route` : !pending && event.recorded
   return (
     <section className="case-panel" aria-label={patient.id}>
       <div className="case-line">

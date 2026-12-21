@@ -47,26 +47,51 @@ describe('exercise record', () => {
     expect(at(times.aeReturn).eta?.at).toBe(times.role3)
   })
 
-  it('keeps coverage, custody and transport status synchronized at all twelve stops', () => {
+  it('commits both Black Hawks to one task and never treats the second as a spare', () => {
+    const assigned = confirm(initial)
+    for (const now of [times.request, times.launch + 480, times.onScene, times.departScene + 600]) {
+      const view = mission({ ...assigned, now })
+      const [first, second, plane] = view.fleet
+      expect(view.tasks).toHaveLength(1)
+      expect(view.pairReadiness).toBe('COMMITTED')
+      expect(first).toMatchObject({ available: false, task: 'T1.1', position: view.tasks[0].route.position })
+      expect(second).toMatchObject({ available: false, task: 'T1.1', position: first.position, state: first.state })
+      expect(plane).toMatchObject({ available: true, task: null, position: project(locations.bagram) })
+    }
+    const landed = { ...initial, now: times.role2 }
+    for (const s of [landed, confirm(landed), { ...initial, now: times.refueled - 1 }]) {
+      const { fleet, pairReadiness } = mission(s)
+      expect(pairReadiness).toBe('REFUELING')
+      for (const aircraft of fleet.slice(0, 2)) {
+        expect(aircraft).toMatchObject({ available: false, position: project(locations.maymana) })
+      }
+    }
+    const ready = mission({ ...initial, now: times.refueled })
+    expect(ready.fleet.map(asset => asset.task)).toEqual([null, null, 'T1.2'])
+    expect(ready.fleet.map(asset => asset.available)).toEqual([true, true, false])
+    expect(ready.tasks.map(task => task.id)).toEqual(['T1.1', 'T1.2'])
+  })
+
+  it('keeps pair readiness, custody and transport status synchronized at all twelve stops', () => {
     let s = initial
     const snapshots = events.map(() => {
       const v = mission(s)
       s = step(s)
-      return [zulu(v.now), v.elapsed, v.coverage, v.current, v.tasks.map(t => t.status).join('/')]
+      return [zulu(v.now), v.elapsed, v.pairReadiness, v.current, v.tasks.map(t => t.status).join('/')]
     })
     expect(snapshots).toEqual([
-      ['0912Z', 'T+0:07', '2/2', 0, ''],
-      ['0918Z', 'T+0:13', '1/2', 0, 'WHEELS UP'],
-      ['0938Z', 'T+0:33', '1/2', 1, 'ON SCENE'],
-      ['0943Z', 'T+0:38', '1/2', 1, 'WHEELS UP'],
-      ['1003Z', 'T+0:58', '1/2', 1, 'LANDED'],
-      ['1010Z', 'T+1:05', '1/2', 2, 'COMPLETE'],
-      ['1023Z', 'T+1:18', '2/2', 2, 'COMPLETE/TASKED'],
-      ['1040Z', 'T+1:35', '2/2', 2, 'COMPLETE/WHEELS UP'],
-      ['1125Z', 'T+2:20', '2/2', 2, 'COMPLETE/EN ROUTE'],
-      ['1130Z', 'T+2:25', '2/2', 2, 'COMPLETE/LANDED'],
-      ['1150Z', 'T+2:45', '2/2', 3, 'COMPLETE/WHEELS UP'],
-      ['1240Z', 'T+3:35', '2/2', 4, 'COMPLETE/COMPLETE'],
+      ['0912Z', 'T+0:07', 'READY', 0, ''],
+      ['0918Z', 'T+0:13', 'COMMITTED', 0, 'WHEELS UP'],
+      ['0938Z', 'T+0:33', 'COMMITTED', 1, 'ON SCENE'],
+      ['0943Z', 'T+0:38', 'COMMITTED', 1, 'WHEELS UP'],
+      ['1003Z', 'T+0:58', 'REFUELING', 1, 'LANDED'],
+      ['1010Z', 'T+1:05', 'REFUELING', 2, 'COMPLETE'],
+      ['1023Z', 'T+1:18', 'READY', 2, 'COMPLETE/TASKED'],
+      ['1040Z', 'T+1:35', 'READY', 2, 'COMPLETE/WHEELS UP'],
+      ['1125Z', 'T+2:20', 'READY', 2, 'COMPLETE/EN ROUTE'],
+      ['1130Z', 'T+2:25', 'READY', 2, 'COMPLETE/LANDED'],
+      ['1150Z', 'T+2:45', 'READY', 3, 'COMPLETE/WHEELS UP'],
+      ['1240Z', 'T+3:35', 'READY', 4, 'COMPLETE/COMPLETE'],
     ])
     expect(mission(s).closed).toBe(true)
     expect(step(s)).toBe(s)
@@ -105,7 +130,7 @@ describe('exercise record', () => {
     expect(reducer(paused, tick)).toBe(paused)
     const reset = reducer(moving, { type: 'reset' })
     expect(reducer(play(reset), tick).now).toBe(times.request)
-    expect(mission(reset)).toMatchObject({ coverage: '2/2', tasks: [], current: 0 })
+    expect(mission(reset)).toMatchObject({ pairReadiness: 'READY', tasks: [], current: 0 })
     const alert = { ...initial, now: times.alert }
     expect(reducer(alert, { type: 'confirm', at: times.role2 })).toBe(alert)
     const rewound = step(step(confirm(alert)), -1)
@@ -113,7 +138,7 @@ describe('exercise record', () => {
     expect(mission(confirm(rewound)).tasks.map(task => task.id)).toEqual(['T1.1', 'T1.2'])
   })
 
-  it('moves the patient only on the return legs and restores coverage on refuel, not landing', () => {
+  it('moves the patient only on the return legs', () => {
     for (const task of transports) {
       const midway = (task.depart + task.arrive) / 2
       const outbound = mission({ ...initial, now: midway })
@@ -126,7 +151,6 @@ describe('exercise record', () => {
       expect(inbound.tasks.at(-1)?.status).toBe('EN ROUTE')
       expect(inbound.tasks.at(-1)?.time).toBe(task.end)
     }
-    expect(mission({ ...initial, now: times.refueled - 1 }).coverage).toBe('1/2')
     expect(mission({ ...initial, now: times.movementReady }).eta?.remaining).toBe('0:05')
   })
 })

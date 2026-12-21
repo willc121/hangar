@@ -28,10 +28,11 @@ export const locations = {
 export type Site = keyof typeof locations
 export const itinerary: Site[] = ['poi', 'maymana', 'bagram']
 
+const blackHawk = { airframe: 'HH-60M MEDEVAC', frame: 'MED', base: 'maymana' } as const
 export const aircraft = [
-  { callsign: 'DUSTOFF 1', airframe: 'HH-60M MEDEVAC', frame: 'MED', base: 'maymana', state: 'FIRST UP', medevac: true },
-  { callsign: 'DUSTOFF 2', airframe: 'HH-60M MEDEVAC', frame: 'MED', base: 'maymana', state: 'SECOND UP', medevac: true },
-  { callsign: 'C-130', airframe: 'C-130 (AE)', frame: 'C-130', base: 'bagram', state: 'READY', medevac: false },
+  { ...blackHawk, callsign: 'DUSTOFF 1' },
+  { ...blackHawk, callsign: 'DUSTOFF 2' },
+  { callsign: 'C-130', airframe: 'C-130 (AE)', frame: 'C-130', base: 'bagram' },
 ] as const
 export const precedence = { A: 'Urgent', B: 'Urgent Surgical', C: 'Priority', D: 'Routine' }
 export const patient = {
@@ -93,12 +94,14 @@ export const custody = [
 
 export const transports = [
   {
-    id: 'T1.1', aircraft: aircraft[0], via: 'poi', label: '40 NM · ~20 MIN',
+    id: 'T1.1', name: 'DUSTOFF pair', members: [aircraft[0], aircraft[1]],
+    base: blackHawk.base, via: 'poi', label: '40 NM · ~20 MIN',
     tasked: times.request, depart: times.launch, arrive: times.onScene, stop: 'ON SCENE',
     return: times.departScene, end: times.role2, ready: times.refueled,
   },
   {
-    id: 'T1.2', aircraft: aircraft[2], via: 'maymana', label: '~230 NM · ~50 MIN',
+    id: 'T1.2', name: aircraft[2].callsign, members: [aircraft[2]],
+    base: aircraft[2].base, via: 'maymana', label: '~230 NM · ~50 MIN',
     tasked: times.alert, depart: times.aeLaunch, arrive: times.aeArrival, stop: 'LANDED',
     return: times.aeReturn, end: times.role3, ready: null,
   },
@@ -128,24 +131,24 @@ export type Event = {
 export const events: readonly Event[] = [
   {
     at: times.request, title: '9-line received', note: `1 litter patient · ${patient.caller}`,
-    action: 'Task DUSTOFF 1', recorded: 'DUSTOFF 1 tasked',
+    action: 'Task DUSTOFF pair', recorded: 'Both helicopters tasked',
   },
   {
-    at: times.launch, title: 'DUSTOFF 1 wheels up from Maymana',
+    at: times.launch, title: 'DUSTOFF pair wheels up from Maymana',
     radioCall: `${aircraft[0].callsign}, wheels up en route to POI.`,
     note: `${(times.launch - times.request) / 60} min from 9-line receipt to launch`,
   },
   {
-    at: times.onScene, title: 'DUSTOFF 1 wheels down at POI',
+    at: times.onScene, title: 'DUSTOFF pair wheels down at POI',
     radioCall: `${aircraft[0].callsign}, wheels down POI.`,
     handoff: 'Ground force medic → DUSTOFF 1 flight medic',
   },
   {
-    at: times.departScene, title: 'DUSTOFF 1 returning to Maymana',
+    at: times.departScene, title: 'DUSTOFF pair returning to Maymana',
     radioCall: `${aircraft[0].callsign}, wheels up POI and is RTB.`,
   },
   {
-    at: times.role2, title: 'DUSTOFF 1 wheels down at Maymana',
+    at: times.role2, title: 'DUSTOFF pair back at Maymana',
     radioCall: `${aircraft[0].callsign}, wheels down safe and sound.`,
     handoff: 'DUSTOFF flight medic → GHOST',
     action: 'Confirm handoff to GHOST', recorded: 'GHOST accepted care', hold: true,
@@ -154,7 +157,7 @@ export const events: readonly Event[] = [
     at: times.alert, title: 'GHOST begins damage control surgery', note: 'Likely Role 3',
     action: 'Pre-alert C-130 / submit PMR', recorded: 'PMR submitted · C-130 tasked', hold: true,
   },
-  { at: times.refueled, title: 'DUSTOFF 1 refueled', note: 'DUSTOFF 1 · FIRST UP' },
+  { at: times.refueled, title: 'Both helicopters refueled', note: 'Pair ready for the next call' },
   { at: times.aeLaunch, title: 'C-130 wheels up Bagram' },
   { at: times.movementReady, title: 'GHOST completes damage control surgery', note: 'Patient ready for movement' },
   { at: times.aeArrival, title: 'C-130 landed at Maymana', note: 'Handoff pending' },
@@ -170,7 +173,7 @@ export const brief = {
     'AE crew (aeromedical evacuation)',
     'CCATT (Critical Care Air Transport Team)',
   ],
-  scope: 'One patient, one case, two transport tasks. Patient details, the grid, radio calls and all Zulu times are simulated. No live dispatch or radio connection.',
+  scope: 'Two Black Hawks fly together on one DUSTOFF task. DUSTOFF 1 carries the patient and reports for the pair. The C-130 takes the second task. Patient details, grid, calls and times are simulated. No live connection.',
   playback: 'Play pauses at the GHOST handoff and the PMR. Record the action in Care handoffs, then resume. Opening the case record pauses playback. Step controls review the recorded sequence.',
   timing: 'The 15-minute launch target starts when DUSTOFF receives the 9-line. Patient time starts at the simulated injury. Landing is an estimate until arrival, and the surgical team must confirm the handoff separately.',
 }

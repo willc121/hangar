@@ -8,7 +8,7 @@ import airplane from './assets/c130.webp?inline'
 import './brief.css'
 
 const minutes = (interval: number) => interval / 60
-const aircraftName = onward.aircraft.callsign
+const aircraftName = onward.name
 
 function ReferencePhoto() {
   return (
@@ -85,7 +85,7 @@ function Handoff({ accepted }: { accepted: boolean }) {
           {reports.map((report, i) => (
             <li key={report.id}>
               <span>{report.id}</span>
-              <strong>{transports[i].aircraft.callsign}</strong>
+              <strong>{transports[i].name}</strong>
               <span>{report.status}</span>
               <time>{zulu(report.at)}</time>
             </li>
@@ -164,8 +164,8 @@ function Platform() {
           <p>Share flight updates across apps. Keep the authority to accept care with the receiving team.</p>
         </div>
         <dl className="scope-list">
-          <div><dt>Entities</dt><dd>{aircraft.length} aircraft, each with its own position and readiness.</dd></div>
-          <div><dt>Tasks</dt><dd>{patient.id} links two assignments: {transports.map(task => `${task.aircraft.callsign} (${task.id})`).join(' and ')}.</dd></div>
+          <div><dt>Entities</dt><dd>{aircraft.length} aircraft. The two Black Hawks fly as a pair.</dd></div>
+          <div><dt>Tasks</dt><dd>{patient.id} links two assignments: {transports.map(task => `${task.name} (${task.id})`).join(' and ')}.</dd></div>
           <div><dt>Objects</dt><dd>A stored file, like this <button className="photo-link" aria-haspopup="dialog"
             onClick={() => photo.current?.showModal()}>{aircraftName} reference photo</button>.</dd></div>
           <div><dt>Video</dt><dd>A live feed could show a landing, not who accepted care. No feed is connected.</dd></div>

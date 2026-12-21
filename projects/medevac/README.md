@@ -1,22 +1,24 @@
 # MEDEVAC C2
 
-When I flew Army DUSTOFF missions, we called in over the radio and operations logged the time. My flight could end while the patient still needed another one. I built this prototype to put three things in the same view: who has the patient, who is next and how many helicopters are available for another call.
+When I flew Army DUSTOFF missions, we called in over the radio and operations logged the time. A landing report alone couldn't tell a commander who had the patient or whether we could fly again.
 
-[![Care handoffs at 1040Z: both helicopters are ready, the C-130 has departed and GHOST still has the patient](docs/dispatch.png)](https://willc121.github.io/hangar/?at=1040Z)
+In this simulation, DUSTOFF 1 and 2 fly together as one pair. DUSTOFF 1 carries the patient and makes the radio calls. The C-130 takes the second transport task.
+
+[![Care handoffs at 1003Z: the DUSTOFF pair is refueling and the flight medic still has the patient](docs/dispatch.png)](https://willc121.github.io/hangar/?at=1003Z)
 
 ## Follow the patient
 
-[Read the crew calls at 1003Z](https://willc121.github.io/hangar/?at=1003Z). Open **Case record** for the four simulated DUSTOFF reports. The helicopter is back at Maymana. Close the record and confirm the handoff to GHOST. Responsibility changes, but the helicopter is not available again until 1023Z.
+[Try the handoff at 1003Z](https://willc121.github.io/hangar/?at=1003Z). Both helicopters are back at Maymana. Confirm the handoff to GHOST. The care team changes, but the pair is still refueling. [At 1023Z](https://willc121.github.io/hangar/?at=1023Z), the pair is ready again.
 
 [Open the handoff at 1130Z](https://willc121.github.io/hangar/#arrival). The C-130 has landed, but the surgical team still has the patient. Choose **Show the handoff**, then **Test a late update** and **Replay 1130Z report**. The old arrival report cannot undo the transfer.
 
-[Start the exercise](https://willc121.github.io/hangar/) on **Care handoffs**. Select **Task DUSTOFF 1**, then **Play**. Playback pauses for the forward handoff and the Patient Movement Request (PMR). Confirm each action, then resume.
+[Start the exercise](https://willc121.github.io/hangar/) on **Care handoffs**. Select **Task DUSTOFF pair**, then **Play**. Playback pauses for the forward handoff and the Patient Movement Request (PMR). Confirm each action, then resume.
 
 **Case record** pauses playback to show crew calls, the 9-line, MIST report and handoff history. **Dispatch** shows the full chart, fleet and tasks at the same time.
 
 The crew launches 6 minutes after receiving the 9-line, within the exercise's 15-minute launch target. The patient's elapsed time starts at injury. At [0943Z](https://willc121.github.io/hangar/?at=0943Z), the estimated landing is 58 minutes after injury. The app records time to surgical care only when GHOST accepts the patient.
 
-[Jump to 1040Z](https://willc121.github.io/hangar/?at=1040Z) to see the moment above. Press **Step forward** twice to see the C-130 land, then once more to see who accepts care. **Reset** returns to the request.
+[Jump to 1040Z](https://willc121.github.io/hangar/?at=1040Z) to see the C-130 leave Bagram. Press **Step forward** twice to see it land, then once more to see who accepts care. **Reset** returns to the request.
 
 ## Case brief
 
@@ -30,8 +32,8 @@ The [Platform view](https://willc121.github.io/hangar/#platform) illustrates fou
 
 | Concept | Example |
 | --- | --- |
-| [Entities](https://developer.anduril.com/guides/entities/overview) | The three aircraft have separate identities, positions and readiness states. |
-| [Tasks](https://developer.anduril.com/guides/tasks/overview#task-versions) | T1.1 and T1.2 are separate flight assignments for one case. The [replay](src/briefing.ts) uses local event order and flight labels, not Lattice status codes or delivery guarantees. |
+| [Entities](https://developer.anduril.com/guides/entities/overview) | The three aircraft retain separate identities. Both Black Hawks share a track and a readiness state. |
+| [Tasks](https://developer.anduril.com/guides/tasks/overview#task-versions) | T1.1 assigns the DUSTOFF pair. T1.2 assigns the C-130. The [replay](src/briefing.ts) uses local event order and flight labels, not Lattice status codes or delivery guarantees. |
 | [Objects](https://developer.anduril.com/guides/objects/overview) | A stored file can be associated with an aircraft. Select **C-130 reference photo** to see a local example. |
 | [Video](https://developer.anduril.com/guides/video/overview) | A live stream can be linked to an asset. A camera might show an aircraft landing, but it cannot establish who accepted care. No stream is connected. |
 

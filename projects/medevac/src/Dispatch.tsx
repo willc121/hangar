@@ -31,14 +31,14 @@ export function Tasks({ view }: { view: Mission }) {
     <section className="tasks" aria-label="Transport tasks">
       <table aria-label="Tasks">
         <thead><tr>
-          <th>Task ID</th><th>Callsign</th><th>Route</th><th>Status</th><th>ETA / Complete</th>
+          <th>Task ID</th><th>Flight</th><th>Route</th><th>Status</th><th>ETA / Complete</th>
         </tr></thead>
         <tbody>
           {view.tasks.map(task => {
-            const base = locations[task.aircraft.base].short
+            const base = locations[task.base].short
             return <tr key={task.id}>
               <th scope="row">{task.id}</th>
-              <td>{task.aircraft.callsign}</td>
+              <td>{task.name}</td>
               <td>{base} → {locations[task.via].short} → {base}</td>
               <td><span className={`status ${task.complete ? 'green' : 'amber'}`}>{task.status}</span></td>
               <td data-time={task.complete ? 'COMPLETE' : 'ETA'}>{zulu(task.time)}</td>

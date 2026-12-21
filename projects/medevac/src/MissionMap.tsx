@@ -75,9 +75,9 @@ function Sites({ view }: { view: Mission }) {
 }
 
 function Markers({ view, detailed }: MapProps) {
-  const flight = view.routes.find(task => !task.complete && view.now >= task.tasked)
+  const flight = view.closed ? undefined : view.routes.findLast(task => view.now >= task.tasked)
   return view.fleet.map((a, index) => {
-    if (!detailed && a.callsign !== flight?.aircraft.callsign) return null
+    if (!detailed && !flight?.members.some(member => member.callsign === a.callsign)) return null
     // Leaders share the exact anchor when several aircraft are at the same airfield.
     const x = a.position.x * 100 / widthNM
     const y = a.position.y * 100 / widthNM
@@ -100,11 +100,11 @@ export function MissionMap({ view, detailed }: MapProps) {
           <Graticule view={view} detailed={detailed} />
           <Sites view={view} />
           <Markers view={view} detailed={detailed} />
-          {detailed && view.routes.map(({ id, label, route, aircraft }) => {
+          {detailed && view.routes.map(({ id, label, route, name }) => {
             const { start, end } = route
             const midpoint = { x: (start.x + end.x) / 2, y: (start.y + end.y) / 2 }
             return <span className="leg-label" key={id} style={locate(midpoint)}>
-              <b>{aircraft.callsign}</b>{label}
+              <b>{name}</b>{label}
             </span>
           })}
         </div>
