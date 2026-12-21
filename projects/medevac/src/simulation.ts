@@ -1,5 +1,5 @@
 import { project, track } from './flight.ts'
-import { aircraft, arrivalWithoutAlert, custody, events, itinerary, locations, times, transports } from './scenario.ts'
+import { aircraft, arrivalWithoutAlert, custody, events, itinerary, locations, targets, times, transports } from './scenario.ts'
 import type { Transport } from './scenario.ts'
 
 const pad = (value: number) => String(value).padStart(2, '0')
@@ -96,18 +96,20 @@ export function mission(s: State) {
   const coverage = fleet.filter(a => a.medevac)
   const available = coverage.filter(a => a.available)
   const activeTask = tasks.find(task => !task.complete)
-  const eta = activeTask && activeTask.time > s.now ? {
+  const eta = activeTask && activeTask.status !== 'ON DECK' && activeTask.time > s.now ? {
     aircraft: activeTask.aircraft.callsign,
     at: activeTask.time,
     location: locations[s.now < activeTask.arrive ? activeTask.via : activeTask.aircraft.base].short,
     remaining: duration(activeTask.time - Math.floor(s.now / 60) * 60),
   } : null
+  const landingMargin = eta && activeTask?.aircraft.medevac && s.now >= activeTask.arrive
+    ? (targets.surgicalCare - eta.at) / 60 : null
   return {
     ...s, index, event, pending, hold: awaitingAction(s), fleet, tasks, routes, current, site,
     patientPosition: transport?.route.position ?? project(locations[site]),
     airborne: !!transport && s.now !== transport.return,
     coverage: `${available.length}/${coverage.length}`, fullCoverage: available.length === coverage.length,
-    eta,
+    eta, landingMargin,
     closed: s.now === times.role3,
     elapsed: `T+${duration(s.now - times.injury)}`,
     injuryToCare: duration(times.role2 - times.injury),

@@ -3,10 +3,10 @@ import type { Dispatch } from 'react'
 import { CaseBrief } from './CaseBrief'
 import { chapterTime } from './briefing'
 import { AssetBoard, Tasks } from './Dispatch'
-import { CasePanel, CustodyChain } from './Handoffs'
+import { CasePanel } from './Handoffs'
 import { Icon } from './Icon'
 import { MissionMap } from './MissionMap'
-import { brief, custody, events, itinerary, leadTime, locations, precedence, stages, times } from './scenario'
+import { brief, custody, events, itinerary, leadTime, locations, precedence, times } from './scenario'
 import { initial, mission, reducer, speeds, tickMs, zulu } from './simulation'
 import type { Action, Mission } from './simulation'
 
@@ -44,9 +44,9 @@ function Header({ now, tab }: { now: number; tab: 'brief' | 'dispatch' | 'handof
       <div className="header-body wrap">
         <h1>MEDEVAC C2</h1>
         <nav aria-label="Mission">
-          <a href="#brief" aria-current={tab === 'brief' ? 'page' : undefined}>Case brief</a>
-          <a href="#dispatch" aria-current={tab === 'dispatch' ? 'page' : undefined}>Dispatch</a>
           <a href="#handoffs" aria-current={tab === 'handoffs' ? 'page' : undefined}>Care handoffs</a>
+          <a href="#dispatch" aria-current={tab === 'dispatch' ? 'page' : undefined}>Dispatch</a>
+          <a href="#brief" aria-current={tab === 'brief' ? 'page' : undefined}>Case brief</a>
         </nav>
         <div className="zulu"><span className="label">Zulu time</span><time>{zulu(now)}</time></div>
       </div>
@@ -55,16 +55,18 @@ function Header({ now, tab }: { now: number; tab: 'brief' | 'dispatch' | 'handof
 }
 
 function Summary({ view }: { view: Mission }) {
+  const next = custody[view.current + 1]
   return (
     <section className="summary" aria-label="Patient and coverage">
       <div className="custody-strip">
         <div><span className="label">Patient with</span><strong>{custody[view.current].with}</strong></div>
-        <Icon name="arrow" />
-        <div><span className="label">Next</span><strong>{custody[view.current + 1]?.with ?? 'None'}</strong></div>
+        {next && <>
+          <Icon name="arrow" />
+          <div><span className="label">Next</span><strong>{next.with}</strong></div>
+        </>}
       </div>
       <div className={`coverage status ${view.fullCoverage ? 'green' : 'amber'}`}>
         <span>MEDEVAC COVERAGE</span> <strong>{view.coverage}</strong>
-        <span className="mobile-clock">{view.elapsed}</span>
       </div>
     </section>
   )
@@ -72,16 +74,10 @@ function Summary({ view }: { view: Mission }) {
 
 function ExerciseBar({ view, dispatch }: { view: Mission; dispatch: Dispatch<Action> }) {
   const label = view.playing ? 'Pause' : view.closed ? 'Replay' : 'Play'
-  const stage = stages.findLast(s => s.at <= view.now)
   return (
     <footer>
       <div className="sim-bar wrap" role="group" aria-label="Exercise controls">
-        <span className="counter">
-          <b>{stage?.label} · </b>Step {String(view.index + 1).padStart(2, '0')} / {events.length}
-          <span className="step-track" aria-hidden="true">
-            {events.map((event, i) => <i key={event.at} className={i <= view.index ? 'passed' : ''} />)}
-          </span>
-        </span>
+        <span className="counter"><span>Step </span>{view.index + 1}/{events.length}</span>
         <div className="controls">
           <button disabled={view.now === times.request} onClick={() => dispatch({ type: 'step', delta: -1 })}
             title="Step back" aria-label="Step back"><Icon name="previous" /><span>Step back</span></button>
@@ -95,8 +91,8 @@ function ExerciseBar({ view, dispatch }: { view: Mission; dispatch: Dispatch<Act
             <Icon name="reset" /><span>Reset</span>
           </button>
         </div>
-        <label>Speed
-          <select value={view.speed} onChange={event => {
+        <label><span>Speed</span>
+          <select aria-label="Speed" value={view.speed} onChange={event => {
             const speed = speeds.find(value => value === Number(event.target.value))
             if (speed) dispatch({ type: 'speed', speed })
           }}>
@@ -121,7 +117,7 @@ function Details({ view }: { view: Mission }) {
           <p>Injury {zulu(times.injury)} · {leadTime}</p>
           <p>{brief.timing}</p>
           {view.now >= times.aeArrival &&
-            <p>Arrival with pre-alert: {zulu(times.aeArrival)}. Arrival if requested at {zulu(times.movementReady)}: {zulu(view.arrivalWithoutAlert)}.</p>}
+            <p>Arrival with pre-alert: {zulu(times.aeArrival)}. If requested at {zulu(times.movementReady)} with the same lead time: {zulu(view.arrivalWithoutAlert)}, {view.saved} later.</p>}
         </section>
         <section>
           <h2>Locations</h2>
@@ -170,11 +166,12 @@ export default function App() {
         <div className={`console ${board ? 'dispatch' : 'care'}`}>
           <Summary view={view} />
           <div className="workspace">
-            <MissionMap view={view} />
+            <MissionMap view={view} detailed={board} />
             {board ? <AssetBoard view={view} /> :
-              <CasePanel view={view} onConfirm={() => dispatch({ type: 'confirm', at: view.event.at })} />}
+              <CasePanel view={view} onConfirm={() => dispatch({ type: 'confirm', at: view.event.at })}
+                onPause={() => dispatch({ type: 'toggle' })} />}
           </div>
-          {board ? <Tasks view={view} /> : <CustodyChain view={view} />}
+          {board && <Tasks view={view} />}
         </div>
         <Details view={view} />
       </main>

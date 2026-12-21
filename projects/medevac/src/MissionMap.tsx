@@ -14,26 +14,33 @@ const meridians = degrees(chart.west, chart.east).map(lon => ({
   label: `${lon}°E`, point: project({ lat: chart.north, lon }),
 }))
 
-function Graticule({ view }: { view: Mission }) {
+type MapProps = { view: Mission; detailed: boolean }
+
+function Graticule({ view, detailed }: MapProps) {
   return <>
     <svg className="graticule" viewBox={`0 0 ${widthNM} ${heightNM}`} aria-hidden="true">
+      <defs>
+        <marker id="flight-direction" viewBox="0 0 10 10" refX="6" refY="5"
+          markerWidth="7" markerHeight="7" orient="auto">
+          <path d="M2 1l5 4-5 4" fill="none" stroke="var(--orange)" strokeWidth="1.5" />
+        </marker>
+      </defs>
       {parallels.map(({ label, point }) =>
         <line key={label} x1="0" x2={widthNM} y1={point.y} y2={point.y} />)}
       {meridians.map(({ label, point }) =>
         <line key={label} x1={point.x} x2={point.x} y1="0" y2={heightNM} />)}
-      {view.routes.map(({ id, route }) =>
+      {view.routes.map(({ id, route: { start, end, position, planned, active } }) =>
         <g className="route" key={id}>
-          <line x1={route.start.x} y1={route.start.y} x2={route.end.x} y2={route.end.y}
-            className={route.planned ? 'planned' : 'flown'} />
-          {route.active && <line className="active" x1={route.position.x} y1={route.position.y}
-            x2={route.end.x} y2={route.end.y} />}
+          <line x1={start.x} y1={start.y} x2={end.x} y2={end.y} className={planned ? 'planned' : 'flown'} />
+          {active && <path className="active" markerMid="url(#flight-direction)"
+            d={`M${position.x} ${position.y} L${(position.x + end.x) / 2} ${(position.y + end.y) / 2} L${end.x} ${end.y}`} />}
         </g>)}
     </svg>
-    {parallels.map(({ label, point }, index) =>
+    {detailed && parallels.map(({ label, point }, index) =>
       <span key={label} className={`degree latitude ${index === parallels.length - 1 ? 'top' : ''}`} style={locate(point)}>{label}</span>)}
-    {meridians.map(({ label, point }) =>
+    {detailed && meridians.map(({ label, point }) =>
       <span key={label} className={`degree longitude ${point.x === widthNM ? 'edge' : ''}`} style={locate(point)}>{label}</span>)}
-    {chart.references.map(ref =>
+    {detailed && chart.references.map(ref =>
       <span className={`reference ${ref.terrain ? 'terrain' : ''}`} key={ref.name} style={locate(project(ref))}>{ref.name}</span>)}
     <div className="north">N
       <svg viewBox="0 0 20 36" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
@@ -67,8 +74,10 @@ function Sites({ view }: { view: Mission }) {
   </>
 }
 
-function Markers({ view }: { view: Mission }) {
+function Markers({ view, detailed }: MapProps) {
+  const flight = view.routes.find(task => !task.complete && view.now >= task.tasked)
   return view.fleet.map((a, index) => {
+    if (!detailed && a.callsign !== flight?.aircraft.callsign) return null
     // Leaders share the exact anchor when several aircraft are at the same airfield.
     const x = a.position.x * 100 / widthNM
     const y = a.position.y * 100 / widthNM
@@ -77,21 +86,21 @@ function Markers({ view }: { view: Mission }) {
       <div key={a.callsign} className={`map-asset rack-${index} ${view.playing ? 'moving' : ''}`}
         style={anchor}
         aria-label={`${a.callsign}: ${a.state}`}>
-        <div className="designator"><b>{a.frame}</b>{a.callsign}</div>
+        <div className="designator"><b>{a.frame}</b>{a.frame !== a.callsign && a.callsign}</div>
       </div>
     )
   })
 }
 
-export function MissionMap({ view }: { view: Mission }) {
+export function MissionMap({ view, detailed }: MapProps) {
   return (
     <section className="chart" aria-label="Mission map">
       <div className="map-frame" style={{ maxWidth: `calc(var(--map-height) * ${widthNM / heightNM})` }}>
         <div className="projection" style={{ aspectRatio: `${widthNM} / ${heightNM}` }}>
-          <Graticule view={view} />
+          <Graticule view={view} detailed={detailed} />
           <Sites view={view} />
-          <Markers view={view} />
-          {view.routes.map(({ id, label, route, aircraft }) => {
+          <Markers view={view} detailed={detailed} />
+          {detailed && view.routes.map(({ id, label, route, aircraft }) => {
             const { start, end } = route
             const midpoint = { x: (start.x + end.x) / 2, y: (start.y + end.y) / 2 }
             return <span className="leg-label" key={id} style={locate(midpoint)}>

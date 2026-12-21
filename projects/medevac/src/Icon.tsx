@@ -7,7 +7,6 @@ const icons = {
   pause: 'M8 5v14m8-14v14',
   reset: 'M4 4v6h6M4 10a8 8 0 1 1 2 8',
   chevron: 'M6 9l6 6 6-6',
-  check: 'm4 12 5 5L20 6',
 }
 
 export function Icon({ name }: { name: keyof typeof icons }) {

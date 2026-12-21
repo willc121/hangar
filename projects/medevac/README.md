@@ -6,7 +6,11 @@ When I flew Army DUSTOFF missions, we called in over the radio and operations lo
 
 ## Follow the patient
 
-[Start the exercise](https://willc121.github.io/hangar/) on **Care handoffs**. Read the 9-line and MIST report, task the first aircraft and press **Play**. Playback pauses at the forward handoff and the Patient Movement Request (PMR). Record the action, then resume. **Dispatch** shares that clock.
+[Start the exercise](https://willc121.github.io/hangar/) on **Care handoffs**. Select **Task DUSTOFF 1**, then **Play**. Playback pauses for the forward handoff and the Patient Movement Request (PMR). Confirm each action, then resume.
+
+**Case record** pauses playback to show the 9-line, MIST report and handoff history. **Dispatch** shows the full chart, fleet and tasks at the same time.
+
+The exercise uses two clocks. The crew has 15 minutes from notification to launch. The one-hour target runs from injury to acceptance by the surgical team. At 0943Z the estimated landing leaves two minutes for that handoff.
 
 [Jump to 1040Z](https://willc121.github.io/hangar/?at=1040Z) to see the moment above. Press **Step forward** twice to see the C-130 land, then once more to see who accepts care. **Reset** returns to the request.
 

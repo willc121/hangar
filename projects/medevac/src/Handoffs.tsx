@@ -1,5 +1,6 @@
+import { useRef } from 'react'
 import { Icon } from './Icon'
-import { aircraft, custody, events, leadTime, patient, precedence, times } from './scenario'
+import { aircraft, custody, leadTime, patient, precedence, targets, times } from './scenario'
 import { zulu } from './simulation'
 import type { Mission } from './simulation'
 
@@ -10,82 +11,104 @@ function callsignText(text: string) {
   return <>{before}<span className="callsign">{asset.callsign}</span>{after}</>
 }
 
-function CaseAction({ view, onConfirm }: { view: Mission; onConfirm: () => void }) {
-  const { event, pending, tasks } = view
-  const current = tasks.at(-1)
-  if (pending && event.action) return (
-    <button className="primary" onClick={onConfirm}>
-      <span>{callsignText(event.action)}{event.at === times.alert && <small>{leadTime}</small>}</span>
-      <Icon name="arrow" />
-    </button>
+function CaseClock({ view }: { view: Mission }) {
+  const { event, eta, landingMargin, pending } = view
+  const atHandoff = event.at === times.role2
+  const accepted = (atHandoff && !pending) || view.closed
+  return (
+    <div className="case-clock">
+      <dl>
+        <div><dt>{view.closed ? 'Total time' : 'Since injury'}</dt><dd>{view.elapsed}</dd></div>
+        {view.now < times.launch && <div><dt>Launch by</dt><dd>{zulu(targets.launch)}</dd></div>}
+        {atHandoff && pending && <div><dt>Role 2 target</dt><dd>{zulu(targets.surgicalCare)}</dd></div>}
+        {eta && view.now >= times.launch &&
+          <div className="eta"><dt>{eta.location} ETA</dt><dd>{zulu(eta.at)}</dd></div>}
+        {accepted && <div><dt>Injury to care</dt><dd>{view.injuryToCare}</dd></div>}
+      </dl>
+      {landingMargin !== null && <p>Golden hour margin at ETA: {landingMargin} min</p>}
+      {accepted && <p>{times.role2 <= targets.surgicalCare ? 'Golden hour met' : 'Golden hour missed'}</p>}
+    </div>
   )
-  if (event.recorded) return (
-    <div className="recorded"><Icon name="check" />{event.recorded} · {zulu(event.at)}</div>
-  )
-  if (current && !view.closed) return (
-    <a className="task-link" href="#dispatch">View {current.id} · {current.aircraft.callsign}<Icon name="arrow" /></a>
-  )
-  return null
 }
 
-export function CasePanel({ view, onConfirm }: { view: Mission; onConfirm: () => void }) {
-  const { event, eta } = view
-  const intake = event.at === times.request && view.pending
+type CaseProps = { view: Mission; onConfirm: () => void; onPause: () => void }
+
+export function CasePanel({ view, onConfirm, onPause }: CaseProps) {
+  const { event, pending } = view
+  const flight = view.tasks.at(-1)
+  const enRoute = flight?.status === 'EN ROUTE' && flight.route.departure === event.at
+  const update = enRoute ? `${flight.aircraft.callsign} en route` : !pending && event.recorded
   return (
-    <section className={`case-panel ${intake ? 'intake' : ''}`} aria-label={patient.id}>
+    <section className="case-panel" aria-label={patient.id}>
       <div className="case-line">
-        <span>{patient.id} · </span><span className="status red">{patient.precedence} · {precedence[patient.precedence]}</span>
-        <span> · {view.closed ? 'CLOSED' : 'OPEN'}</span>
+        <span>{patient.id}</span>
+        {view.closed ? <span className="status green">CLOSED</span> :
+          <span className="status red">{patient.precedence} · {precedence[patient.precedence]}</span>}
       </div>
       <div className="event" role="status" aria-atomic="true">
-        <div className="event-stamp">
-          <span className="label">Step {String(view.index + 1).padStart(2, '0')} / {events.length}</span>
-          <time>{zulu(event.at)}</time>
-        </div>
-        <h2>{callsignText(event.title)}</h2>
-        <p className={event.at === times.request ? 'caller' : ''}>
-          {event.handoff ? <>Custody: {callsignText(event.handoff)}</> : event.note && callsignText(event.note)}
-        </p>
+        <h2>{callsignText(update || event.title)}</h2>
+        {event.at === times.role2 && pending && <p>Handoff pending</p>}
+        {!update && event.note && <p>{callsignText(event.note)}</p>}
+        {view.closed && <p>{event.handoff}</p>}
       </div>
-      <div className="case-data">
-        <div className="case-clock">
-          <div><span className="label">{view.closed ? 'Total' : 'Injury clock'}</span><strong>{view.elapsed}</strong></div>
-          {event.at === times.role2 && view.pending && <p>ON DECK · HANDOFF PENDING</p>}
-          {((event.at === times.role2 && !view.pending) || view.closed) &&
-            <p>INJURY TO SURGICAL CARE {view.injuryToCare} · GOLDEN HOUR MET</p>}
-          {(event.at === times.aeArrival || view.closed) &&
-            <p>PRE-ALERT SAVED ~{view.saved} VS REQUEST AFTER SURGERY</p>}
-          {eta && <div className="eta">
-            <span>{eta.aircraft} → {eta.location}</span>
-            <span>ETA {zulu(eta.at)} · {eta.remaining}</span>
-          </div>}
-        </div>
-        <details className="report request" open={intake}>
-          <summary>9-line MEDEVAC request<Icon name="chevron" /></summary>
-          <dl>{patient.nineLine.map((line, i) =>
-            <div key={line}><dt>L{i + 1}</dt><dd>{line}</dd></div>)}</dl>
-        </details>
-        <details className="report mist" open={intake}>
-          <summary>MIST report<Icon name="chevron" /></summary>
-          <dl>{patient.mist.map(([code, text]) =>
-            <div key={code}><dt>{code}</dt><dd>{text}</dd></div>)}</dl>
-        </details>
-      </div>
-      <CaseAction view={view} onConfirm={onConfirm} />
+      <CaseClock view={view} />
+      {pending && event.action && <button className="primary" onClick={onConfirm}>
+        <span>{callsignText(event.action)}{event.at === times.alert && <small>{leadTime}</small>}</span>
+        <Icon name="arrow" />
+      </button>}
+      <CaseRecord view={view} onPause={onPause} />
     </section>
   )
 }
 
-export function CustodyChain({ view }: { view: Mission }) {
+function CaseRecord({ view, onPause }: Pick<CaseProps, 'view' | 'onPause'>) {
+  const dialog = useRef<HTMLDialogElement>(null)
+  function inspect() {
+    if (view.playing) onPause()
+    dialog.current?.showModal()
+  }
+  return (
+    <>
+      <button className="record-link" aria-haspopup="dialog" onClick={inspect}>
+        Case record <span>9-line, MIST &amp; history</span><Icon name="arrow" />
+      </button>
+      <dialog className="case-record" ref={dialog} aria-labelledby="record-title">
+        <form method="dialog">
+          <h2 id="record-title">Case record · {patient.id}</h2>
+          <button>Close</button>
+        </form>
+        <div className="last-report">
+          <p><time>{zulu(view.event.at)}</time> · {view.event.title}</p>
+          {view.event.handoff && !view.pending && <p>{view.event.handoff}</p>}
+          {view.eta &&
+            <p>{view.eta.aircraft} → {view.eta.location} · ETA {zulu(view.eta.at)} · {view.eta.remaining} remaining</p>}
+        </div>
+        <div className="reports">
+          <details className="report request" open>
+            <summary>9-line MEDEVAC request<Icon name="chevron" /></summary>
+            <dl>{patient.nineLine.map((line, i) =>
+              <div key={line}><dt>L{i + 1}</dt><dd>{line}</dd></div>)}</dl>
+          </details>
+          <details className="report mist" open>
+            <summary>MIST report<Icon name="chevron" /></summary>
+            <dl>{patient.mist.map(([code, text]) =>
+              <div key={code}><dt>{code}</dt><dd>{text}</dd></div>)}</dl>
+          </details>
+        </div>
+        <h3>Handoff history</h3>
+        <CustodyChain view={view} />
+      </dialog>
+    </>
+  )
+}
+
+function CustodyChain({ view }: { view: Mission }) {
   return (
     <ol className="chain" aria-label="Custody chain">
       {custody.map((stage, index) =>
         <li key={stage.label} aria-current={index === view.current ? 'step' : undefined}>
-          <div>
-            <strong>{callsignText(stage.label)}</strong>
-            <span className="acceptance">{index <= view.current ? zulu(stage.at) : 'PENDING'}</span>
-          </div>
-          {index < custody.length - 1 && <Icon name="arrow" />}
+          <strong>{callsignText(stage.label)}</strong>
+          <span className="acceptance">{index <= view.current ? zulu(stage.at) : 'PENDING'}</span>
         </li>)}
     </ol>
   )

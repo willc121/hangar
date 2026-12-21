@@ -16,7 +16,7 @@
 .graticule line { stroke: var(--grid); stroke-width: 1; vector-effect: non-scaling-stroke; }
 .route line { stroke: var(--secondary); stroke-width: 2; }
 .route .planned { stroke-dasharray: 6 6; }
-.route .active { stroke: var(--orange); }
+.route .active { fill: none; stroke: var(--orange); stroke-width: 2; vector-effect: non-scaling-stroke; }
 .map-site, .map-asset, .node, .reference, .degree, .north, .scale, .leg-label {
   position: absolute;
 }
@@ -127,7 +127,7 @@
 .rack-1 { --lift: 64px; }
 .rack-2 { --lift: 12px; }
 .rack-2::before, .rack-2 .designator { bottom: auto; }
-.rack-2 .designator { top: var(--lift); left: min(-28px, 100cqw - var(--pin-x) - 118px); }
+.rack-2 .designator { top: var(--lift); left: min(-28px, 100cqw - var(--pin-x) - 64px); }
 @media (prefers-reduced-motion: no-preference) {
   .moving { transition: left 100ms linear, top 100ms linear; }
 }
@@ -168,4 +168,26 @@
 }
 @container frame (width >= 620px) and (width < 700px) {
   .scale { left: 2%; }
+}
+
+/* Keep the same chart scale and anchors as Dispatch, with just the current flight. */
+.care .projection { margin-block: 0; }
+.care .site-name strong, .care .site-name span, .care .site-name::before { display: none; }
+.care .site-name b { display: block; font: 600 clamp(15px, 2.5cqw, 22px)/1.2 var(--heading); }
+.care .site-0 .site-name { left: -12px; top: 14px; }
+.care .site-1 .site-name { left: 12px; top: -28px; }
+.care .site-2 .site-name { right: -12px; top: -44px; }
+.care .map-asset { --lift: clamp(30px, 10cqw, 80px); }
+.care .rack-2 { --lift: clamp(10px, 14cqw - 24px, 64px); }
+.care .rack-2::before { top: 0; bottom: auto; }
+.care .rack-2 .designator { top: var(--lift); bottom: auto; left: min(-10px, 100cqw - var(--pin-x) - 64px); }
+.care .north { top: 16px; right: 16px; }
+@container frame (width < 620px) {
+  .care .north { top: 8px; right: 8px; }
+  .care .scale { display: none; }
+  .care .designator { font-size: 12px; }
+  .care .designator b { padding: 0 4px; }
+}
+@container frame (width < 320px) {
+  .care .north { display: none; }
 }

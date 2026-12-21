@@ -36,6 +36,17 @@ describe('flight and care records', () => {
 })
 
 describe('exercise record', () => {
+  it('only estimates a margin for the inbound DUSTOFF flight, never from an aircraft waiting on deck', () => {
+    const at = (now: number) => mission({ ...initial, now })
+    expect(at(times.launch).landingMargin).toBeNull()
+    expect(at(times.onScene).landingMargin).toBe(2)
+    expect(at(times.departScene + 120).landingMargin).toBe(2)
+    expect(at(times.role2)).toMatchObject({ current: 1, eta: null, landingMargin: null })
+    expect(at(times.aeLaunch).landingMargin).toBeNull()
+    expect(at(times.aeReturn - 1)).toMatchObject({ current: 2, eta: null })
+    expect(at(times.aeReturn).eta?.at).toBe(times.role3)
+  })
+
   it('keeps coverage, custody and transport status synchronized at all twelve stops', () => {
     let s = initial
     const snapshots = events.map(() => {

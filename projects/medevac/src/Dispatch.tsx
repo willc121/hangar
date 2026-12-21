@@ -1,4 +1,4 @@
-import { events, locations } from './scenario'
+import { locations } from './scenario'
 import { zulu } from './simulation'
 import type { Mission } from './simulation'
 
@@ -7,8 +7,7 @@ export function AssetBoard({ view }: { view: Mission }) {
     <section className="asset-board" aria-label="Asset board">
       <div className="panel-heading">
         <h2>Asset board</h2>
-        <span className="label">Step {view.index + 1} / {events.length}</span>
-        <span className="elapsed">{view.elapsed}</span>
+        <span className="elapsed">Since injury {view.elapsed}</span>
       </div>
       {view.fleet.map(asset =>
         <article key={asset.callsign}>
