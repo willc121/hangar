@@ -129,7 +129,7 @@ export const events: readonly Event[] = [
     at: times.request, title: '9-line received', note: `1 litter patient · ${patient.caller}`,
     action: 'Task DUSTOFF 1', recorded: 'DUSTOFF 1 tasked',
   },
-  { at: times.launch, title: 'DUSTOFF 1 wheels up Maymana', note: `${(times.launch - times.request) / 60} min from request to launch` },
+  { at: times.launch, title: 'DUSTOFF 1 wheels up Maymana', note: `${(times.launch - times.request) / 60} min from 9-line receipt to launch` },
   { at: times.onScene, title: 'DUSTOFF 1 on scene at POI', handoff: 'Ground force medic → DUSTOFF 1 flight medic' },
   { at: times.departScene, title: 'DUSTOFF 1 wheels up from POI' },
   {
@@ -157,5 +157,5 @@ export const brief = {
   ],
   scope: 'One patient, one case, two transport tasks. Patient details, the grid, ANVIL 22 and all Zulu times are simulated. No live dispatch or radio connection.',
   playback: 'Play pauses at the GHOST handoff and the PMR. Record the action in Care handoffs, then resume. Opening the case record pauses playback. Step controls review the recorded sequence.',
-  timing: 'This exercise allows 15 minutes from the 9-line to launch and one hour from injury to surgical care. The margin at the estimated landing time still has to cover the handoff. Only the Role 2 team accepting care stops that clock.',
+  timing: 'The 15-minute launch target starts when DUSTOFF receives the 9-line. Patient time starts at the simulated injury. Landing is an estimate until arrival, and the surgical team must confirm the handoff separately.',
 }

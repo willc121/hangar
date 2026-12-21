@@ -1,5 +1,5 @@
 import { project, track } from './flight.ts'
-import { aircraft, arrivalWithoutAlert, custody, events, itinerary, locations, targets, times, transports } from './scenario.ts'
+import { aircraft, arrivalWithoutAlert, custody, events, itinerary, locations, times, transports } from './scenario.ts'
 import type { Transport } from './scenario.ts'
 
 const pad = (value: number) => String(value).padStart(2, '0')
@@ -102,17 +102,18 @@ export function mission(s: State) {
     location: locations[s.now < activeTask.arrive ? activeTask.via : activeTask.aircraft.base].short,
     remaining: duration(activeTask.time - Math.floor(s.now / 60) * 60),
   } : null
-  const landingMargin = eta && activeTask?.aircraft.medevac && s.now >= activeTask.arrive
-    ? (targets.surgicalCare - eta.at) / 60 : null
+  const injuryToLandingMinutes = eta && activeTask?.aircraft.medevac && s.now >= activeTask.arrive
+    ? (eta.at - times.injury) / 60 : null
+  const injuryToCareMinutes = custody[current].at >= times.role2
+    ? (times.role2 - times.injury) / 60 : null
   return {
     ...s, index, event, pending, hold: awaitingAction(s), fleet, tasks, routes, current, site,
     patientPosition: transport?.route.position ?? project(locations[site]),
     airborne: !!transport && s.now !== transport.return,
     coverage: `${available.length}/${coverage.length}`, fullCoverage: available.length === coverage.length,
-    eta, landingMargin,
+    eta, injuryToLandingMinutes, injuryToCareMinutes,
     closed: s.now === times.role3,
     elapsed: `T+${duration(s.now - times.injury)}`,
-    injuryToCare: duration(times.role2 - times.injury),
     arrivalWithoutAlert, saved: duration(arrivalWithoutAlert - times.aeArrival),
   }
 }

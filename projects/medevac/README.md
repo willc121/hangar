@@ -10,7 +10,7 @@ When I flew Army DUSTOFF missions, we called in over the radio and operations lo
 
 **Case record** pauses playback to show the 9-line, MIST report and handoff history. **Dispatch** shows the full chart, fleet and tasks at the same time.
 
-The exercise uses two clocks. The crew has 15 minutes from notification to launch. The one-hour target runs from injury to acceptance by the surgical team. At 0943Z the estimated landing leaves two minutes for that handoff.
+The crew launches 6 minutes after receiving the 9-line, within the exercise's 15-minute launch target. The patient's elapsed time starts at injury. At [0943Z](https://willc121.github.io/hangar/?at=0943Z), the estimated landing is 58 minutes after injury. The app records time to surgical care only when GHOST accepts the patient.
 
 [Jump to 1040Z](https://willc121.github.io/hangar/?at=1040Z) to see the moment above. Press **Step forward** twice to see the C-130 land, then once more to see who accepts care. **Reset** returns to the request.
 

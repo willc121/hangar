@@ -12,21 +12,21 @@ function callsignText(text: string) {
 }
 
 function CaseClock({ view }: { view: Mission }) {
-  const { event, eta, landingMargin, pending } = view
+  const { event, eta, injuryToLandingMinutes, injuryToCareMinutes, pending } = view
   const atHandoff = event.at === times.role2
-  const accepted = (atHandoff && !pending) || view.closed
   return (
     <div className="case-clock">
       <dl>
         <div><dt>{view.closed ? 'Total time' : 'Since injury'}</dt><dd>{view.elapsed}</dd></div>
         {view.now < times.launch && <div><dt>Launch by</dt><dd>{zulu(targets.launch)}</dd></div>}
-        {atHandoff && pending && <div><dt>Role 2 target</dt><dd>{zulu(targets.surgicalCare)}</dd></div>}
+        {atHandoff && pending && <div><dt>Injury + 1 hr</dt><dd>{zulu(targets.surgicalCare)}</dd></div>}
         {eta && view.now >= times.launch &&
           <div className="eta"><dt>{eta.location} ETA</dt><dd>{zulu(eta.at)}</dd></div>}
-        {accepted && <div><dt>Injury to care</dt><dd>{view.injuryToCare}</dd></div>}
       </dl>
-      {landingMargin !== null && <p>Golden hour margin at ETA: {landingMargin} min</p>}
-      {accepted && <p>{times.role2 <= targets.surgicalCare ? 'Golden hour met' : 'Golden hour missed'}</p>}
+      {injuryToLandingMinutes !== null &&
+        <p>Estimated landing: {injuryToLandingMinutes} min after injury.</p>}
+      {(atHandoff || view.closed) && injuryToCareMinutes !== null &&
+        <p>Surgical team accepted care {injuryToCareMinutes} min after injury.</p>}
     </div>
   )
 }

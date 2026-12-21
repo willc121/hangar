@@ -36,13 +36,13 @@ describe('flight and care records', () => {
 })
 
 describe('exercise record', () => {
-  it('only estimates a margin for the inbound DUSTOFF flight, never from an aircraft waiting on deck', () => {
+  it('separates the estimated landing from confirmed surgical care and the onward flight', () => {
     const at = (now: number) => mission({ ...initial, now })
-    expect(at(times.launch).landingMargin).toBeNull()
-    expect(at(times.onScene).landingMargin).toBe(2)
-    expect(at(times.departScene + 120).landingMargin).toBe(2)
-    expect(at(times.role2)).toMatchObject({ current: 1, eta: null, landingMargin: null })
-    expect(at(times.aeLaunch).landingMargin).toBeNull()
+    expect(at(times.launch).injuryToLandingMinutes).toBeNull()
+    expect(at(times.onScene).injuryToLandingMinutes).toBe(58)
+    expect(at(times.departScene + 120)).toMatchObject({ injuryToLandingMinutes: 58, injuryToCareMinutes: null })
+    expect(at(times.role2)).toMatchObject({ current: 1, eta: null, injuryToLandingMinutes: null, injuryToCareMinutes: null })
+    expect(at(times.aeLaunch)).toMatchObject({ injuryToLandingMinutes: null, injuryToCareMinutes: 58 })
     expect(at(times.aeReturn - 1)).toMatchObject({ current: 2, eta: null })
     expect(at(times.aeReturn).eta?.at).toBe(times.role3)
   })
@@ -77,10 +77,10 @@ describe('exercise record', () => {
     const tasked = confirm({ ...initial, speed })
     expect(mission(tasked).tasks).toMatchObject([{ id: 'T1.1', status: 'TASKED' }])
     const onDeck = runToStop(play(tasked))
-    expect(mission(onDeck)).toMatchObject({ now: times.role2, hold: true, injuryToCare: '0:58' })
+    expect(mission(onDeck)).toMatchObject({ now: times.role2, hold: true, injuryToCareMinutes: null })
     expect(play(onDeck)).toBe(onDeck)
     const accepted = confirm(onDeck)
-    expect(mission(accepted)).toMatchObject({ current: 2, tasks: [{ status: 'COMPLETE' }] })
+    expect(mission(accepted)).toMatchObject({ current: 2, injuryToCareMinutes: 58, tasks: [{ status: 'COMPLETE' }] })
     const alert = runToStop(play(accepted))
     expect(alert.now).toBe(times.alert)
     expect(play(alert)).toBe(alert)
