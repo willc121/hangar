@@ -1,9 +1,9 @@
 # Hangar
 
-## Wheels Up: MEDEVAC Dispatch
+## [MEDEVAC C2](projects/medevac/)
 
-**[Play the simulation](https://willc121.github.io/hangar/)** · [Source and design notes](projects/medevac/)
+At 1040Z both helicopters are available again, but the patient still needs a second flight. Follow one simulated case from the first radio call to the final handoff.
 
-Two patients need a pickup. The nearest helicopter is 4 km away, but it has no hoist. Choose an aircraft on the map, approve the assignment and follow the flight to Haven Clinic.
+**[Start the exercise](https://willc121.github.io/hangar/)** · [Jump to 1040Z](https://willc121.github.io/hangar/?at=1040Z) · [Source and design notes](projects/medevac/)
 
-[![Open Wheels Up, an interactive rescue simulation set in the fictional Alder Valley](projects/medevac/docs/dispatch.png)](https://willc121.github.io/hangar/)
+[![MEDEVAC C2 at 1040Z showing the patient with GHOST and the C-130 departing Bagram](projects/medevac/docs/dispatch.png)](https://willc121.github.io/hangar/?at=1040Z)

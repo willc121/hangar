@@ -1,201 +1,134 @@
 import { describe, expect, it } from 'vitest'
-import { position } from './flight'
-import { clinic, exclusion, fleet, nearest, pickup, request } from './scenario'
-import {
-  assignmentFor, currentApproval, dispatchView, eventsAt, initialState, reducer,
-} from './simulation'
-import type { Action, State } from './simulation'
+import { acceptance, applyReport, arrival, handoff, replayReports } from './briefing'
+import { heightNM, project, track, widthNM } from './flight'
+import { chart, events, locations, times, transports } from './scenario'
+import { initial, mission, reducer, speeds, zulu } from './simulation'
+import type { State } from './simulation'
 
-const act = (s: State, ...actions: Action[]) => actions.reduce(reducer, s)
-const decide = (s: State, type: 'submit' | 'approve' | 'send' | 'unavailable') =>
-  reducer(s, { type, assignment: assignmentFor(s)! })
-const step = (s: State, seconds: 10 | 60 = 10) => reducer(s, { type: 'step', seconds })
-const tick = (s: State, count = 1) => {
-  for (let i = 0; i < count; i++) s = reducer(s, { type: 'tick', generation: s.generation })
+const step = (s: State, delta: -1 | 1 = 1) => reducer(s, { type: 'step', delta })
+const confirm = (s: State) => reducer(s, { type: 'confirm', at: s.now })
+const play = (s: State) => reducer(s, { type: 'toggle' })
+function runToStop(s: State) {
+  for (let count = 0; count < 2500 && s.playing; count++) {
+    s = reducer(s, { type: 'tick', generation: s.generation })
+  }
   return s
 }
-const approve = () => decide(tick(decide(initialState(), 'submit'), 12), 'approve')
-const send = (lose = false) => decide(reducer(approve(), { type: 'loseReply', value: lose }), 'send')
-const reconnect = (s: State) => reducer(s, { type: 'reconnect', id: s.intent!.id })
 
-describe('assignment and human approval', () => {
-  it('previews the nearest suitable aircraft and keeps patient totals consistent', () => {
-    expect(request.litter + request.ambulatory).toBe(request.routine)
-    const s = initialState()
-    expect(exclusion(fleet[0], 'Hoist')).toBe('No hoist')
-    expect(s.selected).toBe('24')
-    expect(reducer(s, { type: 'select', id: '12' })).toBe(s)
-    const edited = reducer(s, { type: 'equipment', value: 'None' })
-    expect(edited.selected).toBe('12')
-    expect(edited.tasks).toHaveLength(0)
-    expect(nearest(fleet.map(a => ({ ...a, pickup: a.id === '36' })), 'None')).toBe('36')
+describe('flight and care records', () => {
+  it('a newer aircraft report alone cannot transfer care, even at the handoff time', () => {
+    const wheelsUp = applyReport(arrival, acceptance.reports[1])
+    expect(wheelsUp.reports[1].status).toBe('WHEELS UP')
+    expect(wheelsUp.holder).toBe(arrival.holder)
+    const transferred = applyReport(wheelsUp, handoff)
+    expect(transferred).toEqual(acceptance)
+    expect(applyReport(transferred, handoff)).toBe(transferred)
+    expect(applyReport(transferred, { ...handoff, holder: arrival.holder })).toBe(transferred)
   })
 
-  it('binds each action to the reviewed revision even when an edit or selection is undone', () => {
-    for (const changes of [
-      [{ type: 'equipment', value: 'None' }, { type: 'equipment', value: 'Hoist' }],
-      [{ type: 'select', id: '36' }, { type: 'select', id: '24' }],
-    ] satisfies Action[][]) {
-      const original = approve()
-      const old = assignmentFor(original)!
-      const changed = act(original, ...changes, { type: 'approve', assignment: old })
-      expect(currentApproval(changed)).toBeUndefined()
-      expect(changed.approvals[0].superseded?.reason).toBeTruthy()
-      expect(decide(changed, 'send').tasks).toHaveLength(0)
-      const approved = decide(changed, 'approve')
-      expect(reducer(approved, { type: 'send', assignment: old }).tasks).toHaveLength(0)
-      expect(decide(approved, 'send').tasks[0]).toMatchObject({ aircraft: '24', revision: 3 })
-    }
-  })
-
-  it('supersedes a lost aircraft, requires fresh approval, and blocks a fully excluded fleet', () => {
-    const swapped = decide(approve(), 'unavailable')
-    expect(swapped.selected).toBe('36')
-    expect(decide(swapped, 'send').tasks).toHaveLength(0)
-    const replacement = decide(tick(swapped, 8), 'approve')
-    expect(decide(replacement, 'send').tasks[0].aircraft).toBe('36')
-    expect(replacement.approvals[0].superseded?.at).toBe(12)
-    expect(currentApproval(replacement)?.at).toBe(20)
-    const unavailable = decide(replacement, 'unavailable')
-    const assignment = assignmentFor(replacement)!
-    expect(assignmentFor(unavailable)).toBeNull()
-    expect(act(unavailable, { type: 'approve', assignment }, { type: 'send', assignment }).tasks).toEqual([])
-    const blocked = { ...initialState(), fleet: unavailable.fleet }
-    expect(reducer(blocked, { type: 'submit', assignment: assignmentFor(initialState())! }).receivedAt).toBeNull()
-  })
-
-  it('rechecks capability, equipment, availability and actor immediately before send', () => {
-    const original = approve()
-    const sendOriginal: Action = { type: 'send', assignment: assignmentFor(original)! }
-    for (const patch of [{ pickup: false }, { hoist: false }, { available: false }]) {
-      const stale = { ...original, fleet: fleet.map(a => a.id === '24' ? { ...a, ...patch } : a) }
-      expect(reducer(stale, sendOriginal).tasks).toHaveLength(0)
-    }
-    const approvals = original.approvals.map(a => ({ ...a, actor: 'Different actor' }))
-    expect(reducer({ ...original, approvals }, sendOriginal).tasks).toHaveLength(0)
-  })
-
-  it('rejects duplicate decisions and locks both pending and unconfirmed assignments', () => {
-    for (const lose of [false, true]) {
-      let s = reducer(initialState(), { type: 'loseReply', value: lose })
-      expect(decide(s, 'approve').approvals).toHaveLength(0)
-      expect(decide(s, 'send').tasks).toHaveLength(0)
-      for (const type of ['submit', 'approve', 'send'] as const) s = decide(decide(s, type), type)
-      expect(s.tasks).toHaveLength(1)
-      expect(s.approvals).toHaveLength(1)
-      expect(act(s, { type: 'equipment', value: 'None' }, { type: 'select', id: '36' },
-        { type: 'unavailable', assignment: assignmentFor(s)! }, { type: 'loseReply', value: !lose })).toBe(s)
-    }
+  it('a duplicate or delayed flight message cannot undo either record or add another task', () => {
+    const { reports, holder, trace } = replayReports(true)
+    expect(trace.map(item => item.applied)).toEqual([true, true, true, false])
+    expect(reports).toEqual(acceptance.reports)
+    expect(holder).toEqual(acceptance.holder)
+    expect(applyReport(acceptance, acceptance.reports[1])).toBe(acceptance)
   })
 })
 
-describe('one simulation clock', () => {
-  it('counts deliberation from receipt, stops while paused, and rejects old callbacks', () => {
-    expect(tick(step(initialState()), 5).now).toBe(0)
-    const submitted = decide({ ...initialState(), now: 85 }, 'submit')
-    const oldTick: Action = { type: 'tick', generation: submitted.generation }
-    const paused = reducer(tick(submitted, 6), { type: 'togglePlayback' })
-    expect(tick(paused, 10).now).toBe(91)
-    const resumed = reducer(step(paused), { type: 'togglePlayback' })
-    expect(reducer(resumed, oldTick)).toBe(resumed)
-    const sent = decide(tick(decide(resumed, 'approve'), 2), 'send')
-    expect(dispatchView(tick(sent, 40)).duration).toBe(58)
-    const fresh = decide(reducer(sent, { type: 'reset' }), 'submit')
-    expect(reducer(fresh, oldTick)).toBe(fresh)
+describe('exercise record', () => {
+  it('keeps coverage, custody and transport status synchronized at all twelve stops', () => {
+    let s = initial
+    const snapshots = events.map(() => {
+      const v = mission(s)
+      s = step(s)
+      return [zulu(v.now), v.elapsed, v.coverage, v.current, v.tasks.map(t => t.status).join('/')]
+    })
+    expect(snapshots).toEqual([
+      ['0912Z', 'T+0:07', '2/2', 0, ''],
+      ['0918Z', 'T+0:13', '1/2', 0, 'WHEELS UP'],
+      ['0938Z', 'T+0:33', '1/2', 1, 'ON SCENE'],
+      ['0943Z', 'T+0:38', '1/2', 1, 'WHEELS UP'],
+      ['1003Z', 'T+0:58', '1/2', 1, 'ON DECK'],
+      ['1010Z', 'T+1:05', '1/2', 2, 'COMPLETE'],
+      ['1023Z', 'T+1:18', '2/2', 2, 'COMPLETE/TASKED'],
+      ['1040Z', 'T+1:35', '2/2', 2, 'COMPLETE/WHEELS UP'],
+      ['1125Z', 'T+2:20', '2/2', 2, 'COMPLETE/EN ROUTE'],
+      ['1130Z', 'T+2:25', '2/2', 2, 'COMPLETE/ON DECK'],
+      ['1150Z', 'T+2:45', '2/2', 3, 'COMPLETE/WHEELS UP'],
+      ['1240Z', 'T+3:35', '2/2', 4, 'COMPLETE/COMPLETE'],
+    ])
+    expect(mission(s).closed).toBe(true)
+    expect(step(s)).toBe(s)
+    expect(mission(step(s, -1))).toMatchObject({ closed: false, current: 3 })
   })
 
-  it('separates receipt, acceptance and departure, then moves only on the two flight legs', () => {
-    const aircraft = fleet[1]
-    const sent = send()
-    for (const [elapsed, code] of [[10, 'ACK'], [20, 'WILCO']] as const) {
-      const view = dispatchView(tick(sent, elapsed))
-      expect(view.latest?.code).toBe(code)
-      expect(view.duration).toBeNull()
-      expect(position(view, aircraft)).toEqual(aircraft.base)
+  it.each(speeds)('stops exactly for both operator actions at %i× and cannot bypass them on Play', speed => {
+    const tasked = confirm({ ...initial, speed })
+    expect(mission(tasked).tasks).toMatchObject([{ id: 'T1.1', status: 'TASKED' }])
+    const onDeck = runToStop(play(tasked))
+    expect(mission(onDeck)).toMatchObject({ now: times.role2, hold: true, injuryToCare: '0:58' })
+    expect(play(onDeck)).toBe(onDeck)
+    const accepted = confirm(onDeck)
+    expect(mission(accepted)).toMatchObject({ current: 2, tasks: [{ status: 'COMPLETE' }] })
+    const alert = runToStop(play(accepted))
+    expect(alert.now).toBe(times.alert)
+    expect(play(alert)).toBe(alert)
+    expect(mission(alert).tasks).toHaveLength(1)
+    const sent = confirm(alert)
+    expect(confirm(sent)).toBe(sent)
+    expect(mission(sent).tasks[1]).toMatchObject({ id: 'T1.2', status: 'TASKED', time: times.aeArrival })
+    const closed = runToStop(play(sent))
+    const record = mission(closed)
+    expect(record).toMatchObject({ closed: true, saved: '1:15', elapsed: 'T+3:35' })
+    expect(zulu(record.arrivalWithoutAlert)).toBe('1245Z')
+    expect(record.tasks.map(task => zulu(task.time))).toEqual(['1003Z', '1240Z'])
+    expect(mission(play(closed))).toMatchObject({ now: times.request, playing: true, closed: false })
+  })
+
+  it('seeks, pauses and resets without accepting old ticks, duplicate PMRs or another event’s confirmation', () => {
+    const start = play(initial)
+    const tick = { type: 'tick', generation: start.generation } as const
+    const moving = reducer(start, tick)
+    expect(step(moving, -1).now).toBe(times.request)
+    const paused = play(moving)
+    expect(reducer(paused, tick)).toBe(paused)
+    const reset = reducer(moving, { type: 'reset' })
+    expect(reducer(play(reset), tick).now).toBe(times.request)
+    expect(mission(reset)).toMatchObject({ coverage: '2/2', tasks: [], current: 0 })
+    const alert = { ...initial, now: times.alert }
+    expect(reducer(alert, { type: 'confirm', at: times.role2 })).toBe(alert)
+    const rewound = step(step(confirm(alert)), -1)
+    expect(mission(rewound).tasks).toHaveLength(1)
+    expect(mission(confirm(rewound)).tasks.map(task => task.id)).toEqual(['T1.1', 'T1.2'])
+  })
+
+  it('moves the patient only on the return legs and restores coverage on refuel, not landing', () => {
+    for (const task of transports) {
+      const midway = (task.depart + task.arrive) / 2
+      const outbound = mission({ ...initial, now: midway })
+      expect(outbound.airborne).toBe(false)
+      expect(outbound.patientPosition).toEqual(project(locations[task.via]))
+      const now = (task.return + task.end) / 2
+      const inbound = mission({ ...initial, now })
+      expect(inbound.patientPosition).toEqual(track(task, now).position)
+      expect(inbound.airborne).toBe(true)
+      expect(inbound.tasks.at(-1)?.status).toBe('EN ROUTE')
+      expect(inbound.tasks.at(-1)?.time).toBe(task.end)
     }
-    const at = (seconds: number, reduced = false) => position(dispatchView(tick(sent, seconds)), aircraft, reduced)
-    expect(at(40)).toEqual(aircraft.base)
-    expect(dispatchView(tick(sent, 40)).duration).toBe(52)
-    expect(at(70).x).toBeGreaterThan(aircraft.base.x)
-    expect(at(70).x).toBeLessThan(pickup.point.x)
-    expect(at(70, true)).toEqual(aircraft.base)
-    for (const t of [100, 130, 150]) expect(at(t)).toEqual(pickup.point)
-    expect(at(190).x).toBeGreaterThan(pickup.point.x)
-    expect(at(190).x).toBeLessThan(clinic.point.x)
-    expect(at(190, true)).toEqual(pickup.point)
-    expect(at(220)).toEqual(clinic.point)
-    const completed = tick(sent, 300)
-    expect(completed.playing).toBe(false)
-    expect(completed.now).toBe(232)
-    expect(dispatchView(completed).latest?.code).toBe('DONE_OK')
-    expect(completed.observations.every(e => e.at === e.learnedAt)).toBe(true)
+    expect(mission({ ...initial, now: times.refueled - 1 }).coverage).toBe('1/2')
+    expect(mission({ ...initial, now: times.movementReady }).eta?.remaining).toBe('0:05')
   })
 })
 
-describe('observation and reconciliation', () => {
-  it.each([70, 260])('looks up the original ID after a %i second gap without revealing hidden state', elapsed => {
-    const lost = tick(send(true), elapsed)
-    const view = dispatchView(lost)
-    expect(view.stale).toBe(true)
-    expect(view.playing).toBe(true)
-    expect(view.now).toBe(12 + elapsed)
-    expect(view.taskCount).toBeNull()
-    expect(view.latest).toBeUndefined()
-    expect(view.duration).toBeNull()
-    expect(position(view, fleet[1])).toEqual(fleet[1].base)
-    expect(view.timeline.every(entry => entry.owner === 'App')).toBe(true)
-    const recovered = reconnect(lost)
-    expect(recovered.observations[0].taskId).toBe(lost.intent!.id)
-    const after = dispatchView(recovered)
-    expect(after.taskCount).toBe(1)
-    expect(after.duration).toBe(52)
-    expect(after.latest?.key).toBe(elapsed === 70 ? 'departure' : 'handoff')
-    expect(after.departure).toMatchObject({ at: 52, learnedAt: 12 + elapsed })
-    expect(position(after, fleet[1])).toEqual(position(dispatchView(tick(send(), elapsed)), fleet[1]))
-    expect(after.timeline.at(-1)?.label).toContain('Reconnected')
-    expect(reconnect(recovered)).toBe(recovered)
-    const finished = dispatchView(tick(recovered, 300))
-    expect(finished.timeline.map(n => n.at)).toEqual(finished.timeline.map(n => n.at).sort((a, b) => a - b))
-    expect(finished.complete).toBe(true)
-  })
-
-  it('does not infer a failure or retry when the original ID cannot be found', () => {
-    const lost = send(true)
-    expect(reducer(lost, { type: 'reconnect', id: 'other' })).toBe(lost)
-    const unknown = reconnect({ ...lost, tasks: [] })
-    expect(dispatchView(unknown)).toMatchObject({ stale: true, taskCount: null, lookupFailed: true })
-    expect(decide(unknown, 'send')).toBe(unknown)
-  })
-
-  it('ignores early, out-of-order, foreign, duplicate, regressive and post-reset updates', () => {
-    const s = send()
-    const [, receipt, accepted] = eventsAt(s.tasks[0], 300)
-    expect(reducer(s, { type: 'observe', event: receipt })).toBe(s)
-    const delayed = { ...s, now: 80 }
-    for (const event of [accepted, { ...receipt, taskId: 'other' }, { ...receipt, at: 1 }]) {
-      expect(reducer(delayed, { type: 'observe', event })).toBe(delayed)
-    }
-    const received = reducer(delayed, { type: 'observe', event: receipt })
-    expect(received.observations.at(-1)?.learnedAt).toBe(80)
-    expect(reducer(received, { type: 'observe', event: receipt })).toBe(received)
-    expect(tick(received).observations.at(-1)?.learnedAt).toBe(80)
-    const complete = tick(s, 300)
-    expect(reducer(complete, { type: 'observe', event: receipt })).toBe(complete)
-    const reset = reducer(complete, { type: 'reset' })
-    expect(reset.tasks).toEqual([])
-    const next = decide(decide(decide(reset, 'submit'), 'approve'), 'send')
-    expect(next.intent?.id).not.toBe(s.intent?.id)
-    expect(reducer(next, { type: 'observe', event: receipt })).toBe(next)
-  })
-
-  it('replays the existing observations with their original gap and no new dispatch', () => {
-    const complete = reconnect(tick(send(true), 260))
-    const replay = reducer(complete, { type: 'replay' })
-    expect(replay.now).toBe(12)
-    expect(dispatchView(tick(replay, 240))).toMatchObject({ stale: true, taskCount: null, recoveredAt: null })
-    const again = tick(replay, 300)
-    expect(again.observations).toBe(complete.observations)
-    expect(again.tasks).toBe(complete.tasks)
-    expect(dispatchView(again)).toEqual(dispatchView(complete))
-  })
+it('uses one north-up chart scale for the two aircraft legs and the NM bar', () => {
+  expect(project({ lon: chart.west, lat: chart.north })).toEqual({ x: 0, y: 0 })
+  expect(project({ lon: chart.east, lat: chart.south })).toEqual({ x: widthNM, y: heightNM })
+  expect(widthNM).toBeCloseTo(317.505, 2)
+  expect(heightNM).toBeCloseTo(180, 5)
+  const legs = transports.map(t => track(t, t.depart))
+  for (const { start, end } of legs) expect(end.x).toBeLessThan(start.x)
+  expect(legs[1].end.y).toBeLessThan(legs[1].start.y)
+  const distances = legs.map(({ start, end }) => Math.hypot(end.x - start.x, end.y - start.y))
+  expect(distances[0]).toBeCloseTo(39.57, 2)
+  expect(distances[1]).toBeCloseTo(228.01, 2)
 })

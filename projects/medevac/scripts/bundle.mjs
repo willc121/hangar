@@ -10,8 +10,11 @@ html = await replaceAsync(html, /<script type="module"[^>]*src="([^"]+)"[^>]*><\
 html = await replaceAsync(html, /<link rel="stylesheet"[^>]*href="([^"]+)"[^>]*>/g, async (_, path) =>
   `<style>${await readFile(resolve('dist', path), 'utf8')}</style>`)
 if (/<(?:script|link|img)\b[^>]+(?:src|href)="(?!data:)/i.test(html)) throw new Error('Unbundled dependency remains')
-await writeFile('dist/wheels-up-offline.html', html)
-console.log('Portable preview: dist/wheels-up-offline.html')
+if (/url\((?!["']?data:)/i.test(html.match(/<style>[\s\S]*?<\/style>/i)?.[0] ?? '')) {
+  throw new Error('External stylesheet dependency remains')
+}
+await writeFile('dist/medevac-c2.html', html)
+console.log('Portable preview: dist/medevac-c2.html')
 
 async function replaceAsync(input, pattern, replacer) {
   const matches = [...input.matchAll(pattern)]

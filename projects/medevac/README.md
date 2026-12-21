@@ -1,45 +1,44 @@
-# Wheels Up: MEDEVAC Dispatch
+# MEDEVAC C2
 
-**[Play in your browser](https://willc121.github.io/hangar/)** · No sign-in or installation required.
+When I flew Army DUSTOFF missions, we called in over the radio and operations logged the time. My flight could end while the patient still needed another one. I built this prototype to put three things in the same view: who has the patient, who is next and how many helicopters are available for another call.
 
-Rescue 12 is closest to Cedar Clearing, but the pickup requires a hoist. Rescue 24 has one and is 3 km farther away. Change **Line 4** to **None** to see how that changes the recommendation.
+[![Care handoffs at 1040Z: both helicopters are ready, the C-130 has departed and GHOST still has the patient](docs/dispatch.png)](https://willc121.github.io/hangar/?at=1040Z)
 
-[![Rescue 24 selected for the pickup at Cedar Clearing](docs/dispatch.png)](https://willc121.github.io/hangar/)
+## Follow the patient
 
-## Try a flight
+[Start the exercise](https://willc121.github.io/hangar/) on **Care handoffs**. Read the 9-line and MIST report, task the first aircraft and press **Play**. Playback pauses at the forward handoff and the Patient Movement Request (PMR). Record the action, then resume. **Dispatch** shares that clock.
 
-Pick a helicopter on the map or keep the recommendation. **Submit request**, approve the named aircraft, then **Send simulated task**. The flight plays at 10× speed. Pause, step ahead or replay it after handoff.
+[Jump to 1040Z](https://willc121.github.io/hangar/?at=1040Z) to see the moment above. Press **Step forward** twice to see the C-130 land, then once more to see who accepts care. **Reset** returns to the request.
 
-Open **Try an interruption** before sending:
+## Case brief
 
-- **Aircraft unavailable.** With the hoist required, approve Rescue 24, then mark it unavailable. Rescue 36 can take the job, but the original approval names Rescue 24. You have to approve the switch.
-- **Lost reply.** Turn on **Lose the reply and interrupt updates**, send, then press **+1 min** four times. The map still shows the last known position. **Reconnect by ID** reveals that the flight finished. Compare the event times with when the dispatcher learned about them. The record should show one task.
+1. **Timing.** Switch between an early request and waiting for the patient to be ready. With identical launch and flight intervals, the aircraft arrives 5 or 80 minutes after readiness. The 75-minute difference is scenario arithmetic, not a measured benefit of the software.
+2. **Handoff.** The aircraft lands at 1130Z. The medical crew accepts care at 1150Z. Treating those as one event would put the wrong team on the record for 20 minutes.
+3. **Platform.** Replay the older arrival report. The newer task status must hold, the number of tasks must stay at two and the care record must not change.
 
-The clock measures **request receipt to wheels up**, including time spent reconsidering an assignment. The crew can accept a task before takeoff, and the dispatcher can learn about takeoff much later. Neither timestamp tells you when the aircraft left.
+## Platform decision
 
-## Design notes
+I would start with a developer example and a repeatable out-of-order delivery test. The public Lattice [Entities](https://developer.anduril.com/guides/entities/overview) and [Tasks](https://developer.anduril.com/guides/tasks/overview#task-versions) guides already describe asset IDs and versioned task status. I would keep patient details, acceptance authority and case closure in the medical application. The [local replay](src/briefing.ts) uses the exercise event order; it does not implement Lattice or test its delivery guarantees.
 
-The [simulator](src/simulation.ts) separates the flight schedule from what the dispatcher can see. A missing reply leaves the assignment on hold until the dispatcher checks the original task ID.
+I'd try the example with a logistics team next. A driver arriving and a recipient signing for cargo also happen separately. I'd measure time to a correct integration, duplicate tasks and premature transfers. If the teams need different permissions or definitions of acceptance, keep the shared test and skip a new service.
 
-Three ideas came from the public [Lattice SDK](https://www.anduril.com/lattice/lattice-sdk) and [developer guide](https://developer.anduril.com/guides/concepts/overview):
+## Run
 
-- **Entities:** The [aircraft list](src/scenario.ts) records availability, pickup support and equipment. A [task catalog](https://developer.anduril.com/guides/tasks/overview#task-catalog) advertises support but doesn't enforce it at creation, so the app checks again at send.
-- **Tasks:** Acknowledgment (ACK), acceptance (WILCO) and departure are distinct. Unlike the [sample's executing-only check](https://github.com/anduril/sample-app-auto-reconnaissance/blob/7731446668b7016ee69f6882d3daff2935356c97/auto-reconnaissance/services/tasker.py#L116-L125), the simulator reserves the aircraft while the task is pending. [Lookup by ID](https://developer.anduril.com/reference/rest/tasks/get-task) can also recover a completed task.
-- **Objects:** Cedar Clearing links to a bundled illustration, following the [thumbnail example](https://github.com/anduril/sample-app-thumbnail/blob/4f6757efda06cbd6ad71ce60eb6979e68e9908f3/app.py#L21-L42).
-
-All locations, patients and timing are fictional. The peacetime request draws on [ATP 4-02.2](https://armypubs.army.mil/ProductMaps/PubForm/Details.aspx?PUB_ID=1007289), page 2-3 and table C-1. Medical authorization is assumed. The app runs in your browser without an SDK connection or live dispatch. Its behavior doesn't establish Lattice delivery guarantees or predict patient outcomes.
-
-## Run locally
-
-From `projects/medevac/` with Node.js 22.12+ and npm:
+From `projects/medevac/` with Node.js 22.12 or newer:
 
 ```sh
 npm ci
 npm run dev
 ```
 
-Open the URL printed by Vite. For an offline copy, run `npm run bundle` and open `dist/wheels-up-offline.html` directly.
+Open the URL printed by Vite. For an offline copy, run `npm run bundle` and open `dist/medevac-c2.html`. The build includes IBM Plex and its SIL Open Font License notices.
 
-Checks: `npm test`, `npm run lint`, `npm run typecheck`. Install Chromium once with `npx playwright install chromium`, then run `npm run test:browser` to build and test both the nested site and the offline file.
+The [scenario](src/scenario.ts) holds the exercise data. The [clock](src/simulation.ts) derives coverage, custody, ETAs and task status from that record. The [map](src/flight.ts) uses a north-up equirectangular projection; straight lines illustrate the relative distances, not navigable routes.
 
-Publishing is manual. [Publish Wheels Up](../../.github/workflows/pages.yml) runs the build and publishes only `dist/` from `main` to GitHub Pages.
+This is a historical exercise with simulated patient information and timing. It has no live feeds, clinical decisions or aircraft connections. The time comparison describes the exercise, not an observed outcome.
+
+[Reference photo](https://www.flickr.com/photos/usairforce/32546022423/) by Staff Sgt. Edward Eagerton, public domain. Cropped, monochrome, markings obscured. It does not depict this mission. The appearance of U.S. Department of War (DoW) visual information does not imply or constitute DoW endorsement.
+
+## Checks
+
+Run `npm test`, `npm run lint` and `npm run typecheck`. For browser coverage, install Chromium once with `npx playwright install chromium` and run `npm run test:browser`. `npm run build` produces a static site with relative paths. Publishing is [manual](../../.github/workflows/pages.yml).

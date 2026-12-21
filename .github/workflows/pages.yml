@@ -1,4 +1,4 @@
-name: Publish Wheels Up
+name: Publish MEDEVAC C2
 
 on: workflow_dispatch
 
